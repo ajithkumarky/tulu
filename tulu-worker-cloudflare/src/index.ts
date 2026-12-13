@@ -385,6 +385,34 @@ export default {
 				}
 			}
 
+			// --- Tulu Talk: approved example sentences + word list (public, no login) ---
+			if (url.pathname === '/api/talk/sentences' && request.method === 'GET') {
+				try {
+					await ensureSentenceColumns(env.DB);
+					const [sentences, words] = await env.DB.batch([
+						env.DB.prepare(
+							`SELECT id, tulu_word, english_translation, tulu_sentence_roman, sentence_english_translation
+							 FROM vocabulary
+							 WHERE sentence_status = 'approved'
+							   AND TRIM(COALESCE(tulu_sentence_roman, '')) != ''
+							   AND TRIM(COALESCE(sentence_english_translation, '')) != ''
+							 ORDER BY id ASC`
+						),
+						env.DB.prepare(
+							"SELECT tulu_word, english_translation FROM vocabulary WHERE TRIM(COALESCE(tulu_word, '')) != '' AND TRIM(COALESCE(english_translation, '')) != ''"
+						),
+					]);
+					const wordPairs = (words.results as { tulu_word: string; english_translation: string }[]).map(w => [w.tulu_word, w.english_translation]);
+					return Response.json(
+						{ sentences: sentences.results, words: wordPairs },
+						{ headers: { ...apiHeaders, 'Cache-Control': 'public, max-age=300' } }
+					);
+				} catch (error) {
+					console.error("Error fetching Tulu Talk sentences:", error);
+					return new Response(JSON.stringify({ error: "Error fetching sentences" }), { status: 500, headers: apiHeaders });
+				}
+			}
+
 			// --- Game: Question ---
 			if (url.pathname === '/api/game/question' && request.method === 'GET') {
 				try {

@@ -66,6 +66,7 @@ const LoginScreen = () => {
           {pending ? 'Entering...' : 'Enter'}
         </AuthButton>
         <AuthLink to="/register">Join the Pantheon</AuthLink>
+        <AuthLink to="/talk/" reloadDocument>Practise speaking Tulu in Tulu Talk (no login)</AuthLink>
       </AuthCard>
     </AuthContainer>
   );

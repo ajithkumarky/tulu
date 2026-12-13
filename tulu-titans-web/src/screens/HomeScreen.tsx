@@ -1,80 +1,101 @@
 import React, { useState, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import styled from 'styled-components';
+import { authHeaders, hasAccount, loadGuestStats, loadGuestName, saveGuestName } from '../progress';
 
-interface UserStats {
+interface HomeStats {
   username: string;
   level: number;
   experience: number;
   currency: number;
 }
 
+const guestStats = (): HomeStats => ({ username: loadGuestName(), ...loadGuestStats() });
+
 const HomeScreen = () => {
-  const [userStats, setUserStats] = useState<UserStats | null>(null);
+  const [userStats, setUserStats] = useState<HomeStats | null>(null);
+  const [isGuest, setIsGuest] = useState<boolean>(true);
   const [loading, setLoading] = useState<boolean>(true);
-  const navigate = useNavigate();
+  const [nameDraft, setNameDraft] = useState('');
 
   useEffect(() => {
+    // No login needed: guests play with progress saved in this browser.
+    // A signed-in player (e.g. the admin) still sees their server stats.
+    if (!hasAccount()) {
+      setUserStats(guestStats());
+      setLoading(false);
+      return;
+    }
     const fetchUserStats = async () => {
-      const token = localStorage.getItem('token');
-      if (!token) {
-        navigate('/login');
-        return;
-      }
-
       try {
-        const response = await fetch('/api/game/me', {
-          headers: {
-            'Authorization': `Bearer ${token}`,
-          } as HeadersInit,
-        });
-
+        const response = await fetch('/api/game/me', { headers: authHeaders() });
         if (response.ok) {
-          const data: UserStats = await response.json();
+          const data: HomeStats = await response.json();
           setUserStats(data);
+          setIsGuest(false);
         } else {
-          // If token is invalid or expired, redirect to login
+          // Expired or invalid token: carry on as a guest
           localStorage.removeItem('token');
-          navigate('/login');
+          setUserStats(guestStats());
         }
       } catch (error) {
         console.error('Error fetching user stats:', error);
-        localStorage.removeItem('token');
-        navigate('/login');
+        setUserStats(guestStats());
       } finally {
         setLoading(false);
       }
     };
-
     fetchUserStats();
-  }, [navigate]);
+  }, []);
 
   const handleLogout = () => {
     localStorage.removeItem('token');
-    navigate('/login');
+    setIsGuest(true);
+    setUserStats(guestStats());
   };
 
-  if (loading) {
-    return <HomeContainer>Loading user data...</HomeContainer>;
-  }
+  const handleSaveName = (e: React.FormEvent) => {
+    e.preventDefault();
+    const name = nameDraft.trim();
+    if (!name) return;
+    saveGuestName(name);
+    setUserStats(prev => (prev ? { ...prev, username: name.slice(0, 30) } : prev));
+  };
 
-  if (!userStats) {
-    return <HomeContainer>Please log in to view your home screen.</HomeContainer>;
+  if (loading || !userStats) {
+    return <HomeContainer>Loading...</HomeContainer>;
   }
 
   const isAscended = userStats.level > 5;
+  const heroName = userStats.username || 'Hero';
 
   return (
     <HomeContainer>
       {isAscended ? (
-        <Header>Hail, {userStats.username}, God of Tulu Wisdom!</Header>
+        <Header>Hail, {heroName}, God of Tulu Wisdom!</Header>
       ) : (
-        <Header>Welcome, {userStats.username} of Olympus!</Header>
+        <Header>Welcome, {heroName} of Olympus!</Header>
+      )}
+      {isGuest && !userStats.username && (
+        <NameForm onSubmit={handleSaveName}>
+          <label htmlFor="hero-name">What is your hero name?</label>
+          <NameRow>
+            <NameInput
+              id="hero-name"
+              value={nameDraft}
+              maxLength={30}
+              placeholder="Your name"
+              onChange={(e: React.ChangeEvent<HTMLInputElement>) => setNameDraft(e.target.value)}
+            />
+            <NameButton type="submit" disabled={!nameDraft.trim()}>Save</NameButton>
+          </NameRow>
+        </NameForm>
       )}
       <UserStatsCard>
         <StatItem>Level: {userStats.level}{isAscended ? ' (Divine)' : ''}</StatItem>
         <StatItem>XP: {userStats.experience}</StatItem>
         <StatItem>Coins: {userStats.currency}</StatItem>
+        {isGuest && <SmallNote>Your progress is saved on this device.</SmallNote>}
       </UserStatsCard>
       <NavigationList>
         <NavigationItem>
@@ -88,10 +109,13 @@ const HomeScreen = () => {
         <NavigationItem>
           <NavLink to="/talk/" reloadDocument>Practise Speaking (Tulu Talk)</NavLink>
         </NavigationItem>
-        <NavigationItem>
-          <LogoutButton onClick={handleLogout}>Leave Olympus</LogoutButton>
-        </NavigationItem>
+        {!isGuest && (
+          <NavigationItem>
+            <LogoutButton onClick={handleLogout}>Leave Olympus</LogoutButton>
+          </NavigationItem>
+        )}
       </NavigationList>
+      {isGuest && <GrownUpLink to="/login">Grown-ups: sign in</GrownUpLink>}
     </HomeContainer>
   );
 };
@@ -190,6 +214,60 @@ const LogoutButton = styled.button`
     transform: translateY(-3px);
     box-shadow: 0 8px 15px rgba(0, 0, 0, 0.4);
   }
+`;
+
+const NameForm = styled.form`
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 24px;
+  font-family: 'Verdana', sans-serif;
+  font-size: 1.1em;
+`;
+
+const NameRow = styled.div`
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: center;
+`;
+
+const NameInput = styled.input`
+  font-size: 16px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  border: 2px solid #ffd700;
+  min-width: 200px;
+`;
+
+const NameButton = styled.button`
+  font-size: 16px;
+  padding: 10px 20px;
+  border-radius: 8px;
+  border: 2px solid #8b4513;
+  background-color: #a0522d;
+  color: #f5f5dc;
+  font-weight: bold;
+  cursor: pointer;
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+`;
+
+const SmallNote = styled.p`
+  font-family: 'Verdana', sans-serif;
+  font-size: 0.9em;
+  color: #e8d5b5;
+  margin: 14px 0 0;
+`;
+
+const GrownUpLink = styled(Link)`
+  margin-top: 28px;
+  color: #e8d5b5;
+  font-family: 'Verdana', sans-serif;
+  font-size: 0.9em;
 `;
 
 export default HomeScreen;

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import styled from 'styled-components';
 
 const LoginScreen = () => {
@@ -8,6 +8,10 @@ const LoginScreen = () => {
   const [error, setError] = useState('');
   const [pending, setPending] = useState(false);
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  // Only same-site paths, e.g. /login?next=/admin
+  const nextParam = searchParams.get('next') || '';
+  const next = nextParam.startsWith('/') && !nextParam.startsWith('//') ? nextParam : '/';
 
   const handleLogin = async () => {
     if (pending) return;
@@ -25,7 +29,7 @@ const LoginScreen = () => {
       if (response.ok) {
         const data = await response.json();
         localStorage.setItem('token', data.token);
-        navigate('/');
+        navigate(next);
       } else {
         const errorData = await response.json().catch(() => null);
         setError(errorData?.error || 'Invalid username or password');
@@ -46,7 +50,8 @@ const LoginScreen = () => {
   return (
     <AuthContainer>
       <AuthCard>
-        <Header>Login to Olympus</Header>
+        <Header>Grown-ups' Login</Header>
+        <SubText>Playing doesn't need a login. This is for the admin page.</SubText>
         <InputField
           type="text"
           placeholder="Hero's Name"
@@ -65,8 +70,8 @@ const LoginScreen = () => {
         <AuthButton onClick={handleLogin} disabled={pending}>
           {pending ? 'Entering...' : 'Enter'}
         </AuthButton>
-        <AuthLink to="/register">Join the Pantheon</AuthLink>
-        <AuthLink to="/talk/" reloadDocument>Practise speaking Tulu in Tulu Talk (no login)</AuthLink>
+        <AuthLink to="/">Back to the game (no login needed)</AuthLink>
+        <AuthLink to="/talk/" reloadDocument>Practise speaking Tulu in Tulu Talk</AuthLink>
       </AuthCard>
     </AuthContainer>
   );
@@ -145,6 +150,12 @@ const AuthButton = styled.button`
     cursor: not-allowed;
     opacity: 0.6;
   }
+`;
+
+const SubText = styled.p`
+  margin: -16px 0 24px;
+  color: #e8d5b5;
+  font-size: 0.95em;
 `;
 
 const AuthLink = styled(Link)`

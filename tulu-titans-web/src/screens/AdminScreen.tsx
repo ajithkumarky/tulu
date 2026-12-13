@@ -36,7 +36,7 @@ const AdminScreen = () => {
   const fetchSentences = useCallback(async () => {
     const token = localStorage.getItem('token');
     if (!token) {
-      navigate('/login');
+      navigate('/login?next=/admin');
       return;
     }
 
@@ -51,7 +51,7 @@ const AdminScreen = () => {
 
       if (response.status === 401) {
         localStorage.removeItem('token');
-        navigate('/login');
+        navigate('/login?next=/admin');
         return;
       }
       if (response.status === 403) {

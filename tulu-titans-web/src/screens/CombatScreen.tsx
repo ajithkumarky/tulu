@@ -4,6 +4,7 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import styled, { keyframes, css } from 'styled-components';
 import { enemies, Enemy } from '../data/enemies';
 import { useNavigate } from 'react-router-dom';
+import { authHeaders, hasAccount, loadGuestStats, addGuestStats, resetGuestStats, UserStats } from '../progress';
 
 
 interface Question {
@@ -14,12 +15,6 @@ interface Question {
   image_name?: string;
   tulu_sentence_roman?: string;
   sentence_english_translation?: string;
-}
-
-interface UserStats {
-  level: number;
-  experience: number;
-  currency: number;
 }
 
 const INITIAL_HEALTH = 100;
@@ -167,20 +162,16 @@ const CombatScreen = () => {
     setShowCritText(false);
     setImageRevealed(false);
     try {
-      const token = localStorage.getItem('token');
-      const headers: HeadersInit = { 'Content-Type': 'application/json' };
-      if (token) headers['Authorization'] = `Bearer ${token}`;
-
-      const response = await fetch('/api/game/question', { headers });
+      const response = await fetch('/api/game/question', { headers: authHeaders() });
       if (response.ok) {
         const data: { question: Question, userStats: UserStats } = await response.json();
         setQuestion(data.question);
-        setUserStats(data.userStats);
+        setUserStats(hasAccount() ? data.userStats : loadGuestStats());
         setQuestionStartTime(Date.now());
         setTimerActive(true);
       } else if (response.status === 401 || response.status === 403) {
         localStorage.removeItem('token');
-        navigate('/login');
+        navigate('/');
       } else {
         setFeedback('Failed to fetch question.');
       }
@@ -195,20 +186,18 @@ const CombatScreen = () => {
   const initGame = useCallback(async () => {
     setLoading(true);
     try {
-      const token = localStorage.getItem('token');
-      const headers: HeadersInit = { 'Content-Type': 'application/json' };
-      if (token) headers['Authorization'] = `Bearer ${token}`;
-      const response = await fetch('/api/game/question', { headers });
+      const response = await fetch('/api/game/question', { headers: authHeaders() });
       if (response.ok) {
         const data: { question: Question, userStats: UserStats } = await response.json();
+        const stats = hasAccount() ? data.userStats : loadGuestStats();
         setQuestion(data.question);
-        setUserStats(data.userStats);
-        spawnScaledEnemy(data.userStats.level);
+        setUserStats(stats);
+        spawnScaledEnemy(stats.level);
         setQuestionStartTime(Date.now());
         setTimerActive(true);
       } else if (response.status === 401 || response.status === 403) {
         localStorage.removeItem('token');
-        navigate('/login');
+        navigate('/');
       } else {
         setFeedback('Failed to fetch question.');
       }
@@ -221,10 +210,8 @@ const CombatScreen = () => {
   }, [navigate, spawnScaledEnemy]);
 
   useEffect(() => {
-    const token = localStorage.getItem('token');
-    if (!token) { navigate('/login'); return; }
     initGame();
-  }, [navigate, initGame]);
+  }, [initGame]);
 
   useEffect(() => {
     if (question) setDisplayOptions(question.options);
@@ -241,10 +228,9 @@ const CombatScreen = () => {
   const useFiftyFifty = async () => {
     if (fiftyFiftyUsed || !question || powerUpCharger < POWER_UP_CHARGE_THRESHOLD) return;
     try {
-      const token = localStorage.getItem('token');
       const response = await fetch('/api/game/fifty-fifty', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` } as HeadersInit,
+        headers: authHeaders(),
         body: JSON.stringify({ questionId: question.id, currentOptions: displayOptions, questionType: question.type }),
       });
       if (response.ok) {
@@ -327,13 +313,12 @@ const CombatScreen = () => {
     const answeredFast = answerTime <= DODGE_TIME_LIMIT;
 
     try {
-      const token = localStorage.getItem('token');
       const combo = comboStreak + 1; // optimistic for correct
       const multiplier = getComboMultiplier(combo);
 
       const response = await fetch('/api/game/answer', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` } as HeadersInit,
+        headers: authHeaders(),
         body: JSON.stringify({
           questionId: question.id,
           selectedAnswer,
@@ -383,12 +368,12 @@ const CombatScreen = () => {
           setHealthLost(damage);
 
           if (newHealth <= 0) {
-            // Reset stats on server
-            const resetToken = localStorage.getItem('token');
-            fetch('/api/game/reset', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${resetToken}` } as HeadersInit,
-            }).catch(() => {});
+            // Reset stats: on the server for signed-in players, in this browser for guests
+            if (hasAccount()) {
+              fetch('/api/game/reset', { method: 'POST', headers: authHeaders() }).catch(() => {});
+            } else {
+              resetGuestStats();
+            }
 
             setTimeout(() => {
               setHealthLost(null);
@@ -411,14 +396,17 @@ const CombatScreen = () => {
             setHeroAnimation('');
           }, 2000);
         }
-        setUserStats(result.userStats);
-        if (result.userStats.level > MAX_LEVEL) {
+        const newStats: UserStats = hasAccount()
+          ? result.userStats
+          : (result.isCorrect ? addGuestStats(result.experienceGain, result.currencyGain) : loadGuestStats());
+        setUserStats(newStats);
+        if (newStats.level > MAX_LEVEL) {
           setTimeout(() => navigate('/ascension'), 1500);
           return;
         }
       } else if (response.status === 401 || response.status === 403) {
         localStorage.removeItem('token');
-        navigate('/login');
+        navigate('/');
       } else {
         const errorData = await response.json();
         setFeedback(`Error: ${errorData.error || errorData.message}`);

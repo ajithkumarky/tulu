@@ -107,7 +107,7 @@ const HomeScreen = () => {
           </NavigationItem>
         )}
         <NavigationItem>
-          <NavLink to="/talk/" reloadDocument>Practise Speaking (Tulu Talk)</NavLink>
+          <NavLink to="/talk/" reloadDocument>Practice Speaking (Tulu Talk)</NavLink>
         </NavigationItem>
         {!isGuest && (
           <NavigationItem>

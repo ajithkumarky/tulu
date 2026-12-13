@@ -71,7 +71,7 @@ const LoginScreen = () => {
           {pending ? 'Entering...' : 'Enter'}
         </AuthButton>
         <AuthLink to="/">Back to the game (no login needed)</AuthLink>
-        <AuthLink to="/talk/" reloadDocument>Practise speaking Tulu in Tulu Talk</AuthLink>
+        <AuthLink to="/talk/" reloadDocument>Practice speaking Tulu in Tulu Talk</AuthLink>
       </AuthCard>
     </AuthContainer>
   );

@@ -43,6 +43,7 @@ nav .wrap{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
 nav a{flex:none;padding:13px 14px 11px;text-decoration:none;color:var(--mute);font-weight:700;border-bottom:4px solid transparent;margin-bottom:-2px}
 nav a[aria-current=page]{color:var(--ink);border-color:var(--red)}
 @media(max-width:480px){nav a{padding:12px 7px 10px;font-size:14.5px}}
+@media(max-width:420px){nav .wrap{gap:0;justify-content:space-between;padding-left:8px;padding-right:8px}nav a{padding:12px 4px 10px;font-size:13.5px}}
 </style>
 <header class="hd">
   <div class="wrap">
@@ -71,7 +72,7 @@ main{padding-top:24px;padding-bottom:56px}
 .btn.ok{background:var(--grn);color:var(--bg)}
 .btn.red{background:var(--red);color:var(--bg)}
 .btn.wide{width:100%;margin-top:16px}
-.btn:disabled{opacity:.4;cursor:default;transform:none}
+.btn:disabled,.btn.pri:disabled{background:var(--card);color:var(--mute);border-color:var(--line);box-shadow:none;cursor:default;transform:none}
 .lnk{background:none;border:0;color:var(--red);font-weight:700;text-decoration:underline;cursor:pointer;padding:6px 4px;min-height:36px}
 .pill{display:inline-block;background:var(--yel2);border-radius:999px;padding:2px 12px;font-weight:700;font-size:14px;white-space:nowrap}
 .meta{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
@@ -105,6 +106,7 @@ main{padding-top:24px;padding-bottom:56px}
 .chipb:hover:not(:disabled),.chipb[aria-pressed=true]{border-color:var(--ink)}
 .chipb:disabled{opacity:.4;cursor:default}
 .chipb[aria-pressed=true]{background:var(--yel);color:#1d1408}
+.chipb[aria-pressed=true] .mute,.chipb[aria-pressed=true] small{color:#4a3a14}
 .said{font-weight:700;color:var(--grn);margin:14px 0 0}
 .win{font-weight:700;font-size:19px;margin-top:14px}
 .two{display:grid;gap:14px;grid-template-columns:minmax(0,2fr) minmax(0,1fr);margin-top:28px}
@@ -184,7 +186,8 @@ td.tu{font-size:20px}
 .pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .pair .card{text-align:center}
 .pair .tu{font-size:clamp(34px,7vw,54px)}
-.pair mark{background:var(--yel);color:#1d1408;border-radius:6px;padding:0 3px}
+.pair mark{display:inline-block;line-height:1;background:var(--yel);color:#1d1408;border-radius:6px;padding:.04em .08em 0}
+.pair .meta{margin-bottom:14px}
 .pair .f{border-color:var(--grn)}.pair .e{border-color:var(--red)}
 .note{font-size:15px;margin-top:12px}
 </style>
@@ -238,7 +241,7 @@ const RAW=[
 ['g3','hi','f',1,'How are you?','Encha:how|ulla?:are you'],
 ['g4','hi','a',1,"I'm fine.",'Yaan:I|ushaar:fine|ulle.:am'],
 ['g5','hi','f',1,"What's your name?",'Ninna:your|pudar:name|daada?:what'],
-['g6','hi','e',1,"What's your name?",'Irena:your|pudar:name|daade?:what'],
+['g6','hi','e',1,"What's your name?",'Irena:your|pudar:name|daade?:what','Daade, not daada: the -e ending is the respectful one for elders.'],
 ['g7','hi','a',1,'My name is {N}.','Enna:my|pudar:name|{N}.:{N}'],
 ['g8','hi','a',1,'Thank you.','Solmelu.:thank you'],
 ['g9','hi','a',1,'Bye!','Barpe!:I will come','Tulu speakers say "I will come" instead of goodbye. It promises you will be back.'],
@@ -281,10 +284,10 @@ const RAW=[
 ['f4','me','a',1,"I'm not feeling well.",'Enk:to me|saukya:well|ijji.:is not'],
 ['f5','me','a',1,'Sorry, my mistake.','Enna:my|tappu:mistake|aand.:happened'],
 ['f6','me','a',1,"It's OK, no problem.",'Mallejji.:no problem'],
-['f7','me','e',1,'Can you help me?','Enk:to me|onji:one|upakaara:favour|malpuvare?:will you do'],
+['f7','me','e',1,'Can you help me?','Enk:to me|onji:one|upakaara:favor|malpuvare?:will you do'],
 ['f8','me','a',0,"I'm happy!",'Enk:to me|khushi:happy|aand.:became'],
 ['q1','ask','f',1,'What is this?','Undu:this|daada?:what'],
-['q2','ask','e',1,'What is this?','Undu:this|daade?:what'],
+['q2','ask','e',1,'What is this?','Undu:this|daade?:what','Daade with an -e is the polite way to ask an elder.'],
 ['q3','ask','e',1,'Where are you?','Eer:you|olu:where|ullar?:are'],
 ['q4','ask','f',1,'Where are you?','Ee:you|olu:where|ulla?:are'],
 ['q5','ask','e',1,'When did you come?','Eer:you|epa:when|battini?:came'],
@@ -338,6 +341,7 @@ const core=()=>F.custom.length?LESSONS.concat([OUR]):LESSONS;
 const lessons=()=>core().concat(WL);
 const words=(s,raw)=>(s.parts?s.parts:s.w.split('|').map(p=>{const i=p.indexOf(':');return i<0?[p,'']:[p.slice(0,i),p.slice(i+1)]})).map(([t,g,k])=>raw?[t,g]:[t.replace('{N}',S.name||'(name)'),g.replace('{N}','your name'),k]);
 const tuText=s=>words(s).map(p=>p[0]).join(' ');
+const enOf=s=>String(s.en||'').replace(/\{N\}/g,S.name||'(your name)');
 const ilP=(ps,big)=>`<div class="il${big?' big':''}">${ps.map(([t,g,k])=>`<span${k?' class="key"':''}><b>${esc(t)}</b><i>${esc(g)||'&nbsp;'}</i></span>`).join('')}</div>`;
 const il=(s,big)=>ilP(words(s),big);
 const aud=to=>`<span class="aud ${to}">${AUD[to]||AUD.a}</span>`;
@@ -369,7 +373,7 @@ function todayMissions(){
 /* ---------- views ---------- */
 function missionCard(id,who){
   const s=byId(id);if(!s)return '';
-  return `<article class="card mis${who?' ok':''}"><div class="meta">${aud(s.to)}${chk(s)}</div>${il(s)}<p class="en">${esc(s.en)}</p>${who?`<p class="said">Said to ${esc(who)}. <button class="lnk" data-a="mis-undo" data-x="${esc(id)}">Undo</button></p>`:`<div class="who"><span class="mute sm">I said it to</span>${WHO.map(w=>`<button class="chipb" data-a="mis" data-x="${esc(id)}" data-y="${esc(w)}">${esc(w)}</button>`).join('')}</div>`}</article>`;
+  return `<article class="card mis${who?' ok':''}"><div class="meta">${aud(s.to)}${chk(s)}</div>${il(s)}<p class="en">${esc(enOf(s))}</p>${who?`<p class="said">Said to ${esc(who)}. <button class="lnk" data-a="mis-undo" data-x="${esc(id)}">Undo</button></p>`:`<div class="who"><span class="mute sm">I said it to</span>${WHO.map(w=>`<button class="chipb" data-a="mis" data-x="${esc(id)}" data-y="${esc(w)}">${esc(w)}</button>`).join('')}</div>`}</article>`;
 }
 function vToday(){
   const m=todayMissions(),done=m.ids.filter(id=>m.done[id]).length;
@@ -378,16 +382,16 @@ function vToday(){
   const nl=lessons().find(l=>ALL.some(s=>s.l===l.id&&!S.seen[s.id]))||lessons().find(l=>stars(l.id)<3)||LESSONS[0];
   const first=ALL.find(s=>s.l===nl.id&&!S.seen[s.id])||ALL.find(s=>s.l===nl.id);
   const due=dueIds().length,seenN=Object.keys(S.seen).length;
-  h+=`<section class="two"><article class="card"><span class="pill">Up next</span><h3>${esc(nl.t)} <span class="tuw">${esc(nl.tu)}</span></h3>${il(first)}<p class="en">${esc(first.en)}</p><div class="row"><a class="btn pri" href="#lesson-${esc(nl.id)}">Open lesson</a></div></article><article class="card"><span class="pill">Practice</span><p class="bigno">${due}</p><p class="mute">${seenN?(due===1?'card is ready to practise.':'cards are ready to practise.'):'Open a lesson first. Your cards show up here.'}</p><button class="btn" data-a="start" data-x="say" data-y="due" ${due?'':'disabled'}>Practise now</button></article></section>`;
-  h+=`<section class="sec"><h2>Your Tulu path</h2><p class="mute">Earn stars by practising each lesson's sentences until you know them.</p><ol class="path">${core().map((l,i)=>`<li><a href="#lesson-${esc(l.id)}"><span class="n">${i+1}</span><span><b>${esc(l.t)}</b><small>${esc(l.tu)}</small></span>${starHtml(stars(l.id))}</a></li>`).join('')}</ol>`;
+  h+=`<section class="two"><article class="card"><span class="pill">Up next</span><h3>${esc(nl.t)} <span class="tuw">${esc(nl.tu)}</span></h3>${il(first)}<p class="en">${esc(enOf(first))}</p><div class="row"><a class="btn pri" href="#lesson-${esc(nl.id)}">Open lesson</a></div></article><article class="card"><span class="pill">Practice</span><p class="bigno">${due}</p><p class="mute">${seenN?(due===1?'card is ready to practice.':'cards are ready to practice.'):'Open a lesson first. Your cards show up here.'}</p><button class="btn" data-a="start" data-x="say" data-y="due" ${due?'':'disabled'}>Practice now</button></article></section>`;
+  h+=`<section class="sec"><h2>Your Tulu path</h2><p class="mute">Earn stars by practicing each lesson's sentences until you know them.</p><ol class="path">${core().map((l,i)=>`<li><a href="#lesson-${esc(l.id)}" aria-label="Lesson ${i+1}: ${esc(l.t)}, ${stars(l.id)} of 3 stars"><span class="n" aria-hidden="true">${i+1}</span><span><b>${esc(l.t)}</b><small>${esc(l.tu)}</small></span>${starHtml(stars(l.id))}</a></li>`).join('')}</ol>`;
   if(WL.length){const op=DBS.filter(s=>S.seen[s.id]).length;h+=`<a class="lt card" href="#lessons" style="margin-top:12px"><b>From the word list</b><span class="mute sm">${DBS.length} more sentences in ${WL.length} word sets, from the Tulu Titans words. ${op} opened so far.</span></a>`}
   return h+'</section>';
 }
 const soundsTable=()=>`<div class="scroll"><table><thead><tr><th>Spelling</th><th>Sounds like</th><th>Example</th></tr></thead><tbody>${SOUNDS.map(r=>`<tr><td><b>${esc(r[0])}</b></td><td>${esc(r[1])}</td><td class="tu">${esc(r[2])}</td></tr>`).join('')}</tbody></table></div>`;
 const tile=(l,label)=>{const ss=ALL.filter(s=>s.l===l.id),sn=ss.filter(s=>S.seen[s.id]).length;return `<a class="lt" href="#lesson-${esc(l.id)}"><span class="tuw">${esc(l.tu)}</span><b>${esc(label)}</b><span class="mute sm">${esc(l.d)}</span><span class="lf">${starHtml(stars(l.id))}<span class="sm mute">${sn} of ${ss.length} opened</span></span></a>`};
 function vLessons(){
-  const wl=DBSTATE==='loading'?'<p class="mute">Loading sentences from the word list…</p>':DBSTATE==='off'?'<p class="mute">The word list sentences could not be loaded right now. The lessons above still work.</p>':WL.length?`<div class="lgrid wl">${WL.map(l=>tile(l,l.t)).join('')}</div>`:'<p class="mute">No sentences are approved yet. Approve them on the admin page and they show up here.</p>';
-  return `<h2 class="pt">Lessons</h2><p class="mute">Each lesson is a real situation at home. Learn whole sentences, and see what every word means.</p><div class="lgrid">${core().map((l,i)=>tile(l,(i+1)+'. '+l.t)).join('')}</div><section class="sec"><h2>From the word list</h2><p class="mute">One example sentence for each word in Tulu Titans. The new word is shown in red.</p>${wl}</section><section class="sec"><h2>How to read the spellings</h2><p class="mute">Tulu is written here in English letters. These sounds help most.</p>${soundsTable()}</section>`;
+  const wl=WL.length?`<section class="sec"><h2>From the word list</h2><p class="mute">One example sentence for each word in Tulu Titans. The new word is shown in red.</p><div class="lgrid wl">${WL.map(l=>tile(l,l.t)).join('')}</div></section>`:'';
+  return `<h2 class="pt">Lessons</h2><p class="mute">Each lesson is a real situation at home. Learn whole sentences, and see what every word means.</p><div class="lgrid">${core().map((l,i)=>tile(l,(i+1)+'. '+l.t)).join('')}</div>${wl}<section class="sec"><h2>How to read the spellings</h2><p class="mute">Tulu is written here in English letters. These sounds help most.</p>${soundsTable()}</section>`;
 }
 const LIDX={};
 function vLesson(id){
@@ -397,11 +401,11 @@ function vLesson(id){
   if(!S.seen[s.id]){S.seen[s.id]=1;save()}
   const last=i===ss.length-1;
   return `<a class="back" href="#lessons">All lessons</a><div class="lh"><h2>${esc(L.t)} <span class="tuw">${esc(L.tu)}</span></h2><p class="mute">${esc(L.d)}</p></div><aside class="trick"><b>Tulu trick:</b> ${esc(L.tip)}</aside>
-  <article class="card big lcard"><div class="meta"><span class="ct">${i+1} of ${ss.length}</span>${aud(s.to)}${chk(s)}</div><p class="en lg">${esc(s.en)}</p>${il(s,true)}${s.tip?`<p class="tip">${esc(s.tip)}</p>`:''}<p class="mute sm">Read it out loud. Even better: ask someone at home to say it, then copy them.</p>
-  <div class="row"><button class="btn" data-a="lp" data-x="${esc(id)}" ${i?'':'disabled'}>Back</button>${last?`<button class="btn pri" data-a="start" data-x="say" data-y="${esc(id)}">Practise these</button><button class="btn" data-a="start" data-x="build" data-y="${esc(id)}">Build them</button>`:`<button class="btn pri" data-a="ln" data-x="${esc(id)}">Next</button>`}</div>
+  <article class="card big lcard"><div class="meta"><span class="ct">${i+1} of ${ss.length}</span>${aud(s.to)}${chk(s)}</div><p class="en lg">${esc(enOf(s))}</p>${il(s,true)}${s.tip?`<p class="tip">${esc(s.tip)}</p>`:''}<p class="mute sm">Read it out loud. Even better: ask someone at home to say it, then copy them.</p>
+  <div class="row"><button class="btn" data-a="lp" data-x="${esc(id)}" ${i?'':'disabled'}>Back</button>${last?`<button class="btn pri" data-a="start" data-x="say" data-y="${esc(id)}">Practice these</button><button class="btn" data-a="start" data-x="build" data-y="${esc(id)}">Build them</button>`:`<button class="btn pri" data-a="ln" data-x="${esc(id)}">Next</button>`}</div>
   <div class="dots" aria-hidden="true">${ss.map((x,j)=>`<span class="${j<=i?'on':''}"></span>`).join('')}</div></article>
   ${id==='fam'?`<section class="sec"><h2>Family words</h2><ul class="fam">${FAMW.map(f=>`<li><b>${esc(f[0])}</b>${esc(f[1])}</li>`).join('')}</ul></section>`:''}
-  <section class="sec"><h2>All ${ss.length} sentences</h2><ul class="list">${ss.map((x,j)=>`<li><button class="rowbtn${j===i?' cur':''}" data-a="lj" data-x="${esc(id)}" data-y="${j}"><b class="tu">${esc(tuText(x))}</b><span>${esc(x.en)}</span>${x.to!=='a'?`<em class="aud ${x.to}">${x.to==='e'?'Elder':'Friend'}</em>`:''}</button></li>`).join('')}</ul></section>`;
+  <section class="sec"><h2>All ${ss.length} sentences</h2><ul class="list">${ss.map((x,j)=>`<li><button class="rowbtn${j===i?' cur':''}" data-a="lj" data-x="${esc(id)}" data-y="${j}"><b class="tu">${esc(tuText(x))}</b><span>${esc(enOf(x))}</span>${x.to!=='a'?`<em class="aud ${x.to}">${x.to==='e'?'Elder':'Friend'}</em>`:''}</button></li>`).join('')}</ul></section>`;
 }
 
 let SES=null;
@@ -449,14 +453,14 @@ function vSession(){
   const s=byId(SES.q[SES.i]);if(!s){SES=null;return vPractice()}
   let h=`<div class="shead"><button class="lnk" data-a="quit">Stop</button><div class="bar"><span style="width:${Math.round(SES.i/n*100)}%"></span></div><span class="ct">${SES.i+1} of ${n}</span></div><article class="card big">`;
   if(SES.mode==='say'){
-    h+=`<p class="mute">Say it in Tulu, out loud</p><div class="meta">${aud(s.to)}${chk(s)}</div><p class="en lg">${esc(s.en)}</p>`;
+    h+=`<p class="mute">Say it in Tulu, out loud</p><div class="meta">${aud(s.to)}${chk(s)}</div><p class="en lg">${esc(enOf(s))}</p>`;
     h+=SES.flip?`${il(s,true)}${s.tip?`<p class="tip">${esc(s.tip)}</p>`:''}<p class="mute sm">How did you do?</p><div class="grades"><button class="btn" data-a="grade" data-x="0">Again</button><button class="btn" data-a="grade" data-x="1">Almost</button><button class="btn ok" data-a="grade" data-x="2">Got it!</button></div>`:`<button class="btn pri wide" data-a="flip">Show Tulu</button>`;
   }else if(SES.mode==='build'){
-    h+=`<p class="mute">Build the sentence</p><div class="meta">${aud(s.to)}${chk(s)}</div><p class="en lg">${esc(s.en)}</p><div class="ans" aria-label="Your sentence">${SES.ans.map((ti,k)=>`<button class="tile" data-a="untile" data-x="${k}" ${SES.res?'disabled':''}>${esc(SES.tiles[ti])}</button>`).join('')||'<span class="mute">Tap the words in order</span>'}</div>`;
+    h+=`<p class="mute">Build the sentence</p><div class="meta">${aud(s.to)}${chk(s)}</div><p class="en lg">${esc(enOf(s))}</p><div class="ans" aria-label="Your sentence">${SES.ans.map((ti,k)=>`<button class="tile" data-a="untile" data-x="${k}" ${SES.res?'disabled':''}>${esc(SES.tiles[ti])}</button>`).join('')||'<span class="mute">Tap the words in order</span>'}</div>`;
     if(SES.res)h+=`<div class="res ${SES.res}">${SES.res==='ok'?'Edde! That is right.':'Not quite. Here it is:'}${il(s)}</div><button class="btn pri wide" data-a="next">Next</button>`;
     else h+=`<div class="pool">${SES.tiles.map((t,ti)=>SES.ans.includes(ti)?`<span class="tile ghost">${esc(t)}</span>`:`<button class="tile" data-a="tile" data-x="${ti}">${esc(t)}</button>`).join('')}</div><div class="row"><button class="btn pri" data-a="check" ${SES.ans.length?'':'disabled'}>Check</button><button class="btn" data-a="clear" ${SES.ans.length?'':'disabled'}>Clear</button></div>`;
   }else{
-    h+=`<p class="mute">Pick the right Tulu</p><div class="meta">${aud(s.to)}</div><p class="en lg">${esc(s.en)}</p><div class="opts">${SES.opts.map((o,k)=>{const x=byId(o);const c=SES.res?(o===s.id?' right':(k===SES.picked?' wrong':'')):'';return `<button class="opt${c}" data-a="pick" data-x="${k}" ${SES.res?'disabled':''}>${esc(tuText(x))}</button>`}).join('')}</div>`;
+    h+=`<p class="mute">Pick the right Tulu</p><div class="meta">${aud(s.to)}</div><p class="en lg">${esc(enOf(s))}</p><div class="opts">${SES.opts.map((o,k)=>{const x=byId(o);const c=SES.res?(o===s.id?' right':(k===SES.picked?' wrong':'')):'';return `<button class="opt${c}" data-a="pick" data-x="${k}" ${SES.res?'disabled':''}>${esc(tuText(x))}</button>`}).join('')}</div>`;
     if(SES.res){const tw=twin(s);const why=tw?(s.to==='e'?'You are talking to an elder, so use the respectful form.':'This is a friend, so the friendly form fits. The respectful one would sound very formal.'):'';h+=`<div class="res ${SES.res}">${SES.res==='ok'?'Edde! That is right.':'Not this time.'} ${esc(why)}${il(s)}</div><button class="btn pri wide" data-a="next">Next</button>`}
   }
   return h+'</article>';
@@ -496,11 +500,11 @@ function editor(s){
 function vGrown(){
   const need=ALL.filter(s=>!s.v).length;
   const list=ALL.filter(s=>GF==='check'?!s.v:GF==='mine'?(F.edits[s.id]||s.l==='our'):GF==='words'?s.src==='db':s.src!=='db');
-  let h=`<h2 class="pt">For grown-ups</h2><p>Tulu changes from family to family. Fix any sentence so it sounds like your home, and tick <b>Checked</b> once a Tulu speaker has heard it. ${need} sentence${need===1?' is':'s are'} marked <span class="chk">Family check</span>: these were put together from common patterns and need a quick listen.</p><p class="mute">Word-list sentences come from the Tulu Titans database. To fix one for everyone, change it on the <a href="/admin">admin page</a>. Changes made here stay in this browser.</p>
+  let h=`<h2 class="pt">For grown-ups</h2><p>Tulu changes from family to family. Fix any sentence so it sounds like your home, and tick <b>Checked</b> once a Tulu speaker has heard it. ${need} sentence${need===1?' is':'s are'} marked <span class="chk">Family check</span>: these were put together from common patterns and need a quick listen.</p><p class="mute">Example sentences for the Tulu Titans words appear under Lessons once they are approved on the <a href="/admin">admin page</a> (grown-ups' login). ${DBSTATE==='ok'?(DBS.length?DBS.length+' are showing now.':'None are approved yet.'):''} Changes you make on this page stay in this browser.</p>
   <section class="gsec"><h2>Learner's name</h2><form data-f="gname" class="row"><label for="gnm" class="sr">Learner's name</label><input id="gnm" class="field" maxlength="24" value="${esc(S.name)}" placeholder="Name"><button class="btn">Save name</button></form></section>
   <section class="gsec"><h2>Add a family sentence</h2><p class="mute">Things your family really says: nicknames, food, jokes. They appear in an "Our family" lesson.</p>${GED==='new'?editor(null):'<button class="btn pri" data-a="g-new">Add a sentence</button>'}</section>
   <section class="gsec"><h2>Check and fix sentences</h2><div class="chipgrid">${[['all','Lessons'],['check','Needs a check ('+need+')'],['mine','Changed or added']].concat(DBS.length?[['words','Word list ('+DBS.length+')']]:[]).map(([k,t])=>`<button class="chipb" aria-pressed="${GF===k}" data-a="g-f" data-x="${k}">${t}</button>`).join('')}</div>`;
-  for(const L of lessons()){const ss=list.filter(s=>s.l===L.id);if(!ss.length)continue;h+=`<h3 class="gh">${esc(L.t)}</h3><ul class="glist">${ss.map(s=>`<li><div class="gl"><b class="tu">${esc(tuText(s))}</b><span>${esc(s.en)}</span>${aud(s.to)}${chk(s)}${F.edits[s.id]?'<span class="pill">changed</span>':''}${GED===s.id?'':`<button class="lnk" data-a="g-edit" data-x="${esc(s.id)}">Edit</button>`}</div>${GED===s.id?editor(s):''}</li>`).join('')}</ul>`}
+  for(const L of lessons()){const ss=list.filter(s=>s.l===L.id);if(!ss.length)continue;h+=`<h3 class="gh">${esc(L.t)}</h3><ul class="glist">${ss.map(s=>`<li><div class="gl"><b class="tu">${esc(tuText(s))}</b><span>${esc(enOf(s))}</span>${aud(s.to)}${chk(s)}${F.edits[s.id]?'<span class="pill">changed</span>':''}${GED===s.id?'':`<button class="lnk" data-a="g-edit" data-x="${esc(s.id)}">Edit</button>`}</div>${GED===s.id?editor(s):''}</li>`).join('')}</ul>`}
   if(!list.length)h+='<p class="mute">Nothing here yet.</p>';
   h+=`</section><section class="gsec"><h2>How to read the spellings</h2>${soundsTable()}</section>
   <section class="gsec"><h2>Saving and backup</h2><p id="sync" class="mute">${esc(SY.msg)}</p><div class="row"><button class="btn" data-a="g-copy">Copy backup</button><button class="btn" data-a="g-show">Restore from a backup</button></div>${GBACK?`<textarea id="bk" class="field" aria-label="Backup text">${esc(GBACK==='show'?'':GBACK)}</textarea>${GBACK==='show'?'<div class="row"><button class="btn pri" data-a="g-restore">Restore</button></div>':''}`:''}${GMSG?`<p class="okmsg">${esc(GMSG)}</p>`:''}

@@ -86,6 +86,9 @@ const HomeScreen = () => {
           </NavigationItem>
         )}
         <NavigationItem>
+          <NavLink to="/talk/" reloadDocument>Practise Speaking (Tulu Talk)</NavLink>
+        </NavigationItem>
+        <NavigationItem>
           <LogoutButton onClick={handleLogout}>Leave Olympus</LogoutButton>
         </NavigationItem>
       </NavigationList>

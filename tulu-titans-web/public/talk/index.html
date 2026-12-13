@@ -83,15 +83,18 @@ main{padding-top:24px;padding-bottom:56px}
 .en{margin:10px 0 0;font-size:18px}
 .en.lg{font-size:clamp(22px,3.4vw,28px);font-weight:700;margin:0 0 14px;line-height:1.25}
 .il{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:flex-start}
-.il span{display:flex;flex-direction:column}
+.il span,.il .ilw{display:flex;flex-direction:column}
 .il b{font-family:"Baloo Tamma 2",system-ui,sans-serif;font-weight:800;font-size:25px;line-height:1.15}
 .il i{font-style:normal;font-size:14px;color:var(--mute);border-top:3px solid var(--yel);padding-top:3px;margin-top:2px;white-space:nowrap}
 .il.big b{font-size:clamp(32px,6.5vw,50px)}
 .il.big i{font-size:15px}
 .tip{background:var(--yel2);border-radius:12px;padding:10px 14px;margin:16px 0 0}
 .star{vertical-align:-3px;color:#c98a00}
-.il span.key b{color:var(--red)}
-.il span.key i{border-top-color:var(--red);color:var(--red);font-weight:700}
+.il .key b{color:var(--red)}
+.il .key i{border-top-color:var(--red);color:var(--red);font-weight:700}
+.il .ilw{display:flex;flex-direction:column;background:none;border:0;padding:0;margin:0;text-align:left;cursor:pointer;color:inherit;font:inherit;border-radius:8px}
+.il .ilw b{text-decoration:underline dotted 2px;text-underline-offset:6px;text-decoration-color:var(--mute)}
+.il .ilw.on b{color:var(--red)}
 </style>
 <main class="wrap" id="main"><p class="mute">Loading your Tulu lessons…</p></main>
 <style>
@@ -212,7 +215,35 @@ footer a,.mute a{color:var(--red);font-weight:700}
 .wl{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
 .wl .lt .tuw{font-size:26px}
 </style>
-<footer><div class="wrap">Tulu is spoken differently from family to family. Spellings here use common English-letter Tulu. Grown-ups can fix any sentence so it sounds like home. Want a battle? <a href="/">Play Tulu Titans</a>.</div></footer>
+<style>
+.lis{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:14px}
+.ab{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:6px 14px;border-radius:999px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);font-weight:700;font-size:15px;cursor:pointer}
+.ab svg{width:18px;height:18px;flex:none}
+.ab.on{background:var(--yel);color:#1d1408;border-color:#1d1408}
+.ab.sm{min-height:40px;padding:4px 12px;font-size:14px}
+.ab.icon{width:48px;padding:0;justify-content:center;flex:none}
+.ab:disabled{opacity:1;background:var(--card);color:var(--mute);border-color:var(--line);cursor:default}
+.noaud{font-size:14px;color:var(--mute);margin:12px 0 0}
+.list li{display:flex;gap:6px;align-items:stretch}
+.list li .rowbtn{flex:1}
+.voice{border:2px dashed var(--mute);border-radius:14px;padding:12px 14px;display:grid;gap:8px}
+.voice>b{font-size:16px}
+.voice .row{margin-top:0}
+.voice .vline{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.vmsg{font-size:14px;font-weight:700;color:var(--grn)}
+.verr{font-size:14px;font-weight:700;color:var(--red)}
+.rec{color:var(--red);font-weight:700;white-space:nowrap}
+.rec::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--red);margin-right:6px;animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.2}}
+.self{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:14px;padding-top:12px;border-top:1.5px solid var(--line)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:700;font-size:15px;max-width:min(92vw,480px);z-index:20;display:none}
+.toast.show{display:block}
+.credits{font-size:14px}
+.credits li{margin:4px 0}
+</style>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<footer><div class="wrap">Tulu is spoken differently from family to family. Spellings here use common English-letter Tulu. Grown-ups can fix any sentence so it sounds like home. Want a battle? <a href="/">Play Tulu Titans</a>.<span id="attr"></span></div></footer>
+<script src="audio.js"></script>
 
 <script>
 {
@@ -342,7 +373,39 @@ const lessons=()=>core().concat(WL);
 const words=(s,raw)=>(s.parts?s.parts:s.w.split('|').map(p=>{const i=p.indexOf(':');return i<0?[p,'']:[p.slice(0,i),p.slice(i+1)]})).map(([t,g,k])=>raw?[t,g]:[t.replace('{N}',S.name||'(name)'),g.replace('{N}','your name'),k]);
 const tuText=s=>words(s).map(p=>p[0]).join(' ');
 const enOf=s=>String(s.en||'').replace(/\{N\}/g,S.name||'(your name)');
-const ilP=(ps,big)=>`<div class="il${big?' big':''}">${ps.map(([t,g,k])=>`<span${k?' class="key"':''}><b>${esc(t)}</b><i>${esc(g)||'&nbsp;'}</i></span>`).join('')}</div>`;
+const ilP=(ps,big)=>`<div class="il${big?' big':''}">${ps.map(([t,g,k])=>{const inner=`<b>${esc(t)}</b><i>${esc(g)||'&nbsp;'}</i>`;return wordClip(t)?`<button type="button" class="ilw${k?' key':''}" data-a="pw" data-x="${esc(t)}" data-k="w:${esc(wkey(t))}" aria-label="Hear ${esc(t)}">${inner}</button>`:`<span${k?' class="key"':''}>${inner}</span>`}).join('')}</div>`;
+
+/* ---------- audio: family recordings (this device) > shared recordings (server) > stitched word clips ---------- */
+const TA=window.TuluAudio||null;
+const FAM=new Map();       // sentence id -> {blob,type,ms}, from IndexedDB
+let HOST={};               // sentence id -> /api/talk/audio/... (recorded by the admin)
+let WORDS={},SENTS={},ATTR=[]; // static clips made by scripts/audio
+const wkey=t=>TA?TA.wordKey(t):'';
+const wordClip=t=>{const k=wkey(t);return k&&WORDS[k]?WORDS[k]:null};
+function sentClip(s){
+  if(!s)return null;
+  const f=FAM.get(s.id);if(f&&f.blob)return {src:f.blob,kind:'family'};
+  if(HOST[s.id])return {src:HOST[s.id],kind:'shared'};
+  if(SENTS[s.id])return {src:SENTS[s.id],kind:'shared'};
+  const ws=words(s).map(p=>wordClip(p[0]));
+  return ws.length&&ws.every(Boolean)?{seq:ws,kind:'words'}:null;
+}
+const SPK='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>';
+const SLOWI='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16a8 7 0 0 1 16 0z" fill="currentColor"/><circle cx="20.6" cy="13.2" r="2.2" fill="currentColor"/><path d="M6.5 16v2.6M15.5 16v2.6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
+const MIC='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>';
+const isOn=k=>!!(TA&&TA.player.state!=='idle'&&TA.player.key===k);
+function listen(s,o){
+  o=o||{};const c=sentClip(s);
+  if(!c)return o.hint?'<p class="noaud">No audio yet. A grown-up can record it in the Grown-ups tab.</p>':'';
+  const k='s:'+s.id,lbl=esc(tuText(s)),sm=o.sm?' sm':'',on=isOn(k)?' on':'';
+  return `<div class="lis"><button type="button" class="ab${sm}${on}" data-a="play" data-x="${esc(s.id)}" data-k="${esc(k)}" aria-label="Listen: ${lbl}">${SPK}<span>Listen</span></button><button type="button" class="ab${sm}" data-a="play" data-x="${esc(s.id)}" data-y="slow" data-k="${esc(k)}" aria-label="Listen slowly: ${lbl}">${SLOWI}<span>Slow</span></button>${c.kind==='family'?'<span class="mute sm">Family voice</span>':''}</div>`;
+}
+const listenIcon=s=>sentClip(s)?`<button type="button" class="ab icon${isOn('s:'+s.id)?' on':''}" data-a="play" data-x="${esc(s.id)}" data-k="${esc('s:'+s.id)}" aria-label="Listen: ${esc(tuText(s))}">${SPK}</button>`:'';
+let toastT=null;
+function toast(msg){const t=$('#toast');if(!t)return;t.textContent=msg;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),3500)}
+function playClip(c,opts){if(!TA||!c)return;const p=c.seq?TA.player.playSequence(c.seq,opts):TA.player.play(c.src,opts);p.catch(()=>toast('That recording could not be played on this device.'))}
+const hasToken=()=>{try{return !!localStorage.getItem('token')}catch(e){return false}};
+const mmss=ms=>{const t=Math.max(0,Math.round(ms/1000));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
 const il=(s,big)=>ilP(words(s),big);
 const aud=to=>`<span class="aud ${to}">${AUD[to]||AUD.a}</span>`;
 const chk=s=>s.v?'':'<span class="chk" title="A best guess. Ask someone at home to check it.">Family check</span>';
@@ -373,7 +436,7 @@ function todayMissions(){
 /* ---------- views ---------- */
 function missionCard(id,who){
   const s=byId(id);if(!s)return '';
-  return `<article class="card mis${who?' ok':''}"><div class="meta">${aud(s.to)}${chk(s)}</div>${il(s)}<p class="en">${esc(enOf(s))}</p>${who?`<p class="said">Said to ${esc(who)}. <button class="lnk" data-a="mis-undo" data-x="${esc(id)}">Undo</button></p>`:`<div class="who"><span class="mute sm">I said it to</span>${WHO.map(w=>`<button class="chipb" data-a="mis" data-x="${esc(id)}" data-y="${esc(w)}">${esc(w)}</button>`).join('')}</div>`}</article>`;
+  return `<article class="card mis${who?' ok':''}"><div class="meta">${aud(s.to)}${chk(s)}</div>${il(s)}<p class="en">${esc(enOf(s))}</p>${listen(s,{sm:true})}${who?`<p class="said">Said to ${esc(who)}. <button class="lnk" data-a="mis-undo" data-x="${esc(id)}">Undo</button></p>`:`<div class="who"><span class="mute sm">I said it to</span>${WHO.map(w=>`<button class="chipb" data-a="mis" data-x="${esc(id)}" data-y="${esc(w)}">${esc(w)}</button>`).join('')}</div>`}</article>`;
 }
 function vToday(){
   const m=todayMissions(),done=m.ids.filter(id=>m.done[id]).length;
@@ -401,11 +464,11 @@ function vLesson(id){
   if(!S.seen[s.id]){S.seen[s.id]=1;save()}
   const last=i===ss.length-1;
   return `<a class="back" href="#lessons">All lessons</a><div class="lh"><h2>${esc(L.t)} <span class="tuw">${esc(L.tu)}</span></h2><p class="mute">${esc(L.d)}</p></div><aside class="trick"><b>Tulu trick:</b> ${esc(L.tip)}</aside>
-  <article class="card big lcard"><div class="meta"><span class="ct">${i+1} of ${ss.length}</span>${aud(s.to)}${chk(s)}</div><p class="en lg">${esc(enOf(s))}</p>${il(s,true)}${s.tip?`<p class="tip">${esc(s.tip)}</p>`:''}<p class="mute sm">Read it out loud. Even better: ask someone at home to say it, then copy them.</p>
+  <article class="card big lcard"><div class="meta"><span class="ct">${i+1} of ${ss.length}</span>${aud(s.to)}${chk(s)}</div><p class="en lg">${esc(enOf(s))}</p>${il(s,true)}${listen(s,{hint:true})}${s.tip?`<p class="tip">${esc(s.tip)}</p>`:''}<p class="mute sm">${sentClip(s)?'Listen, then say it out loud. Try it slowly first.':'Read it out loud. Even better: ask someone at home to say it, then copy them.'}</p>
   <div class="row"><button class="btn" data-a="lp" data-x="${esc(id)}" ${i?'':'disabled'}>Back</button>${last?`<button class="btn pri" data-a="start" data-x="say" data-y="${esc(id)}">Practice these</button><button class="btn" data-a="start" data-x="build" data-y="${esc(id)}">Build them</button>`:`<button class="btn pri" data-a="ln" data-x="${esc(id)}">Next</button>`}</div>
   <div class="dots" aria-hidden="true">${ss.map((x,j)=>`<span class="${j<=i?'on':''}"></span>`).join('')}</div></article>
   ${id==='fam'?`<section class="sec"><h2>Family words</h2><ul class="fam">${FAMW.map(f=>`<li><b>${esc(f[0])}</b>${esc(f[1])}</li>`).join('')}</ul></section>`:''}
-  <section class="sec"><h2>All ${ss.length} sentences</h2><ul class="list">${ss.map((x,j)=>`<li><button class="rowbtn${j===i?' cur':''}" data-a="lj" data-x="${esc(id)}" data-y="${j}"><b class="tu">${esc(tuText(x))}</b><span>${esc(enOf(x))}</span>${x.to!=='a'?`<em class="aud ${x.to}">${x.to==='e'?'Elder':'Friend'}</em>`:''}</button></li>`).join('')}</ul></section>`;
+  <section class="sec"><h2>All ${ss.length} sentences</h2><ul class="list">${ss.map((x,j)=>`<li><button class="rowbtn${j===i?' cur':''}" data-a="lj" data-x="${esc(id)}" data-y="${j}"><b class="tu">${esc(tuText(x))}</b><span>${esc(enOf(x))}</span>${x.to!=='a'?`<em class="aud ${x.to}">${x.to==='e'?'Elder':'Friend'}</em>`:''}</button>${listenIcon(x)}</li>`).join('')}</ul></section>`;
 }
 
 let SES=null;
@@ -439,7 +502,17 @@ function setupQ(){
     SES.opts=shuffle([s.id].concat(tw?[tw.id]:[],others.map(o=>o.id)));
   }
 }
-function nextQ(){SES.i++;if(SES.i<SES.q.length)setupQ();else{activity();save()}render()}
+/* Say it: record yourself and play it back. Kept in memory only, cleared on the next card. */
+let SELF={state:'idle',url:null,ctrl:null,ms:0,err:''};
+function clearSelf(){if(SELF.ctrl&&SELF.state==='rec'){try{SELF.ctrl.cancel()}catch(e){}}if(SELF.url)URL.revokeObjectURL(SELF.url);SELF={state:'idle',url:null,ctrl:null,ms:0,err:''}}
+function selfHtml(){
+  if(!TA||!TA.recorder.supported())return '';
+  if(SELF.state==='starting')return '<span class="mute sm">Starting the microphone…</span>';
+  if(SELF.state==='rec')return `<span class="rec">Recording ${mmss(SELF.ms)}</span><button type="button" class="ab sm" data-a="selfstop">Stop</button>`;
+  return `<span class="mute sm">Check yourself:</span><button type="button" class="ab sm" data-a="selfrec">${MIC}<span>${SELF.url?'Record again':'Record myself'}</span></button>${SELF.url?`<button type="button" class="ab sm${isOn('me')?' on':''}" data-a="selfplay" data-k="me">${SPK}<span>Hear myself</span></button>`:''}${SELF.err?`<span class="verr">${esc(SELF.err)}</span>`:''}`;
+}
+const paintSelf=()=>{const b=$('#selfbox');if(b)b.innerHTML=selfHtml()};
+function nextQ(){clearSelf();SES.i++;if(SES.i<SES.q.length)setupQ();else{activity();save()}render()}
 function vPractice(){
   if(SES)return vSession();
   const seen=ALL.filter(s=>S.seen[s.id]).length,due=dueIds().length;
@@ -454,19 +527,21 @@ function vSession(){
   let h=`<div class="shead"><button class="lnk" data-a="quit">Stop</button><div class="bar"><span style="width:${Math.round(SES.i/n*100)}%"></span></div><span class="ct">${SES.i+1} of ${n}</span></div><article class="card big">`;
   if(SES.mode==='say'){
     h+=`<p class="mute">Say it in Tulu, out loud</p><div class="meta">${aud(s.to)}${chk(s)}</div><p class="en lg">${esc(enOf(s))}</p>`;
-    h+=SES.flip?`${il(s,true)}${s.tip?`<p class="tip">${esc(s.tip)}</p>`:''}<p class="mute sm">How did you do?</p><div class="grades"><button class="btn" data-a="grade" data-x="0">Again</button><button class="btn" data-a="grade" data-x="1">Almost</button><button class="btn ok" data-a="grade" data-x="2">Got it!</button></div>`:`<button class="btn pri wide" data-a="flip">Show Tulu</button>`;
+    h+=SES.flip?`${il(s,true)}${listen(s)}${s.tip?`<p class="tip">${esc(s.tip)}</p>`:''}<div class="self" id="selfbox">${selfHtml()}</div><p class="mute sm">How did you do?</p><div class="grades"><button class="btn" data-a="grade" data-x="0">Again</button><button class="btn" data-a="grade" data-x="1">Almost</button><button class="btn ok" data-a="grade" data-x="2">Got it!</button></div>`:`<div class="self" id="selfbox">${selfHtml()}</div><button class="btn pri wide" data-a="flip">Show Tulu</button>`;
   }else if(SES.mode==='build'){
     h+=`<p class="mute">Build the sentence</p><div class="meta">${aud(s.to)}${chk(s)}</div><p class="en lg">${esc(enOf(s))}</p><div class="ans" aria-label="Your sentence">${SES.ans.map((ti,k)=>`<button class="tile" data-a="untile" data-x="${k}" ${SES.res?'disabled':''}>${esc(SES.tiles[ti])}</button>`).join('')||'<span class="mute">Tap the words in order</span>'}</div>`;
-    if(SES.res)h+=`<div class="res ${SES.res}">${SES.res==='ok'?'Edde! That is right.':'Not quite. Here it is:'}${il(s)}</div><button class="btn pri wide" data-a="next">Next</button>`;
+    if(SES.res)h+=`<div class="res ${SES.res}">${SES.res==='ok'?'Edde! That is right.':'Not quite. Here it is:'}${il(s)}${listen(s,{sm:true})}</div><button class="btn pri wide" data-a="next">Next</button>`;
     else h+=`<div class="pool">${SES.tiles.map((t,ti)=>SES.ans.includes(ti)?`<span class="tile ghost">${esc(t)}</span>`:`<button class="tile" data-a="tile" data-x="${ti}">${esc(t)}</button>`).join('')}</div><div class="row"><button class="btn pri" data-a="check" ${SES.ans.length?'':'disabled'}>Check</button><button class="btn" data-a="clear" ${SES.ans.length?'':'disabled'}>Clear</button></div>`;
   }else{
     h+=`<p class="mute">Pick the right Tulu</p><div class="meta">${aud(s.to)}</div><p class="en lg">${esc(enOf(s))}</p><div class="opts">${SES.opts.map((o,k)=>{const x=byId(o);const c=SES.res?(o===s.id?' right':(k===SES.picked?' wrong':'')):'';return `<button class="opt${c}" data-a="pick" data-x="${k}" ${SES.res?'disabled':''}>${esc(tuText(x))}</button>`}).join('')}</div>`;
-    if(SES.res){const tw=twin(s);const why=tw?(s.to==='e'?'You are talking to an elder, so use the respectful form.':'This is a friend, so the friendly form fits. The respectful one would sound very formal.'):'';h+=`<div class="res ${SES.res}">${SES.res==='ok'?'Edde! That is right.':'Not this time.'} ${esc(why)}${il(s)}</div><button class="btn pri wide" data-a="next">Next</button>`}
+    if(SES.res){const tw=twin(s);const why=tw?(s.to==='e'?'You are talking to an elder, so use the respectful form.':'This is a friend, so the friendly form fits. The respectful one would sound very formal.'):'';h+=`<div class="res ${SES.res}">${SES.res==='ok'?'Edde! That is right.':'Not this time.'} ${esc(why)}${il(s)}${listen(s,{sm:true})}</div><button class="btn pri wide" data-a="next">Next</button>`}
   }
   return h+'</article>';
 }
 
 const BS={tab:'want',n:2,th:6,neg:false,p:0,v:0};
+let BPS=[];
+const bplay=ps=>ps.length&&ps.every(x=>wordClip(x[0]))?`<div class="lis"><button type="button" class="ab${isOn('b')?' on':''}" data-a="bplay" data-k="b">${SPK}<span>Play sentence</span></button><button type="button" class="ab" data-a="bplay" data-y="slow" data-k="b">${SLOWI}<span>Slow</span></button></div>`:'';
 function vBuild(){
   const tabs=[['want','I want…'],['greet','How are you?'],['polite','Polite switch']];
   let h=`<h2 class="pt">Sentence builder</h2><p class="mute">Swap the words and watch the Tulu change. Tulu puts the action word at the end.</p><div class="tabs" role="tablist">${tabs.map(([k,t])=>`<button role="tab" aria-selected="${BS.tab===k}" class="tab" data-a="bt" data-x="${k}">${t}</button>`).join('')}</div>`;
@@ -474,18 +549,18 @@ function vBuild(){
     const th=THINGS[BS.th],cnt=th[2],n=cnt?BS.n:0;
     const ps=[['Enk','to me']];if(n)ps.push([NUMS[n-1],EN_N[n-1]]);ps.push([th[0],n>1?(th[1]==='tender coconut'?'tender coconuts':th[1]+'s'):th[1]]);ps.push([BS.neg?'bodchi.':'bodu.',BS.neg?'don\'t want':'want']);
     const obj=n?EN_N[n-1]+' '+ps[2][1]:(cnt?(/^[aeiou]/.test(th[1])?'an ':'a ')+th[1]:th[1]);
-    h+=`<article class="card big out">${ilP(ps,true)}<p class="en">I ${BS.neg?'don\'t want':'want'} ${esc(obj)}.</p></article>
+    BPS=ps;h+=`<article class="card big out">${ilP(ps,true)}<p class="en">I ${BS.neg?'don\'t want':'want'} ${esc(obj)}.</p>${bplay(ps)}</article>
     <div class="ctl"><b>Food or drink</b><div class="chipgrid">${THINGS.map((t,i)=>`<button class="chipb" aria-pressed="${i===BS.th}" data-a="bth" data-x="${i}">${esc(t[0])} <span class="mute">${esc(t[1])}</span></button>`).join('')}</div></div>
     <div class="ctl"><b>How many</b>${cnt?'':'<span class="mute sm">Numbers go with things you can count, like dosas.</span>'}<div class="chipgrid"><button class="chipb num" aria-pressed="${!n}" data-a="bn" data-x="0" ${cnt?'':'disabled'}>none<small>&nbsp;</small></button>${NUMS.map((w,i)=>`<button class="chipb num" aria-pressed="${n===i+1}" data-a="bn" data-x="${i+1}" ${cnt?'':'disabled'}>${esc(w)}<small>${i+1}</small></button>`).join('')}</div></div>
     <div class="ctl"><b>Want it?</b><div class="chipgrid"><button class="chipb" aria-pressed="${!BS.neg}" data-a="bneg" data-x="0">bodu, I want</button><button class="chipb" aria-pressed="${BS.neg}" data-a="bneg" data-x="1">bodchi, I don't want</button></div></div>`;
   }else if(BS.tab==='greet'){
-    const p=PEOPLE[BS.p];const line=r=>ilP([[p[0]+',',p[1]],['encha','how'],[r?'ullar?':'ulla?','are you']],true);
-    h+=`<article class="card big out">${p[2]==='b'?`<div class="meta">${aud('e')}</div>${line(1)}<div class="meta" style="margin-top:16px">${aud('f')}</div>${line(0)}<p class="note mute">Families differ here. Some children use the friendly form with parents and older brothers or sisters. Ask yours which they like.</p>`:`<div class="meta">${aud(p[2])}</div>${line(p[2]==='e')}<p class="en">${esc(p[1][0].toUpperCase()+p[1].slice(1))}, how are you?</p>`}</article>
+    const p=PEOPLE[BS.p];const gl=r=>[[p[0]+',',p[1]],['encha','how'],[r?'ullar?':'ulla?','are you']];const line=r=>ilP(gl(r),true);BPS=gl(p[2]!=='f');
+    h+=`<article class="card big out">${p[2]==='b'?`<div class="meta">${aud('e')}</div>${line(1)}<div class="meta" style="margin-top:16px">${aud('f')}</div>${line(0)}<p class="note mute">Families differ here. Some children use the friendly form with parents and older brothers or sisters. Ask yours which they like.</p>`:`<div class="meta">${aud(p[2])}</div>${line(p[2]==='e')}<p class="en">${esc(p[1][0].toUpperCase()+p[1].slice(1))}, how are you?</p>`}${bplay(BPS)}</article>
     <div class="ctl"><b>Who are you talking to?</b><div class="chipgrid">${PEOPLE.map((q,i)=>`<button class="chipb" aria-pressed="${i===BS.p}" data-a="bp" data-x="${i}">${esc(q[0])} <span class="mute">${esc(q[1])}</span></button>`).join('')}</div></div>`;
   }else{
     const v=VERBS[BS.v];let k=0;while(k<v[1].length&&v[1][k]===v[2][k])k++;
     const mk=w=>{const r=w.slice(k);return esc(w.slice(0,k))+(r?'<mark>'+esc(r)+'</mark>':'')};
-    h+=`<div class="pair out"><article class="card big f"><div class="meta" style="justify-content:center">${aud('f')}</div><p class="tu">${mk(v[1])}!</p></article><article class="card big e"><div class="meta" style="justify-content:center">${aud('e')}</div><p class="tu">${mk(v[2])}!</p></article></div><p class="en" style="text-align:center">"${esc(v[0][0].toUpperCase()+v[0].slice(1))}!" The highlighted part is what changes.</p>
+    h+=`<div class="pair out"><article class="card big f"><div class="meta" style="justify-content:center">${aud('f')}</div><p class="tu">${mk(v[1])}!</p>${wordClip(v[1])?`<div class="lis" style="justify-content:center"><button type="button" class="ab sm" data-a="pw" data-x="${esc(v[1])}" data-k="w:${esc(wkey(v[1]))}">${SPK}<span>Listen</span></button></div>`:''}</article><article class="card big e"><div class="meta" style="justify-content:center">${aud('e')}</div><p class="tu">${mk(v[2])}!</p>${wordClip(v[2])?`<div class="lis" style="justify-content:center"><button type="button" class="ab sm" data-a="pw" data-x="${esc(v[2])}" data-k="w:${esc(wkey(v[2]))}">${SPK}<span>Listen</span></button></div>`:''}</article></div><p class="en" style="text-align:center">"${esc(v[0][0].toUpperCase()+v[0].slice(1))}!" The highlighted part is what changes.</p>
     <div class="ctl"><b>Pick an action</b><div class="chipgrid">${VERBS.map((q,i)=>`<button class="chipb" aria-pressed="${i===BS.v}" data-a="bv" data-x="${i}">${esc(q[0])}</button>`).join('')}</div></div>
     <section class="sec"><h2>All of them</h2><div class="scroll"><table><thead><tr><th>Meaning</th><th>To a friend</th><th>To an elder</th></tr></thead><tbody>${VERBS.map(q=>`<tr><td>${esc(q[0])}</td><td class="tu">${esc(q[1])}</td><td class="tu">${esc(q[2])}</td></tr>`).join('')}</tbody></table></div></section>`;
   }
@@ -493,9 +568,31 @@ function vBuild(){
 }
 
 let GED=null,GF='all',GMSG='',GWIPE=false,GBACK='';
+let VREC={id:null,state:'idle'};
+function cancelVoice(){if(VREC.ctrl&&VREC.state==='rec'){try{VREC.ctrl.cancel()}catch(e){}}VREC={id:null,state:'idle'}}
+function voiceInner(id){
+  const v=VREC.id===id?VREC:{state:'idle'};
+  const fam=FAM.get(id),shared=HOST[id],canShare=hasToken()&&id!=='new'&&id[0]!=='u';
+  let h='<b>Voice</b><span class="mute sm">Record up to 15 seconds. A recording saved here plays first on this device.</span>';
+  if(id==='g7')h+='<span class="mute sm">Say “Enna pudar…” and stop before the name, so your child says their own name.</span>';
+  if(!TA||!TA.recorder.supported())return h+'<span class="verr">This browser can’t record audio here. Try Chrome or Safari.</span>';
+  if(fam)h+=`<div class="vline"><span>Family recording on this device${fam.ms?' ('+mmss(fam.ms)+')':''}</span><button type="button" class="ab sm${isOn('f:'+id)?' on':''}" data-a="vplayfam" data-x="${esc(id)}" data-k="${esc('f:'+id)}">${SPK}<span>Play</span></button><button type="button" class="ab sm" data-a="vdel" data-x="${esc(id)}">Remove</button></div>`;
+  if(shared)h+=`<div class="vline"><span>Shared recording for everyone</span><button type="button" class="ab sm${isOn('h:'+id)?' on':''}" data-a="vplayhost" data-x="${esc(id)}" data-k="${esc('h:'+id)}">${SPK}<span>Play</span></button>${hasToken()?`<button type="button" class="ab sm" data-a="vunshare" data-x="${esc(id)}">Remove shared</button>`:''}</div>`;
+  if(v.state==='starting')h+='<span class="mute sm">Starting the microphone…</span>';
+  else if(v.state==='rec')h+=`<div class="vline"><span class="rec">Recording ${mmss(v.ms||0)} / 0:15</span><button type="button" class="ab" data-a="vstop" data-x="${esc(id)}">Stop</button><button type="button" class="ab" data-a="vcancel" data-x="${esc(id)}">Cancel</button></div>`;
+  else if(v.state==='preview')h+=`<div class="vline"><span>New recording (${mmss(v.ms)})</span><button type="button" class="ab sm${isOn('v')?' on':''}" data-a="vpreview" data-k="v">${SPK}<span>Play</span></button></div><div class="vline"><button type="button" class="ab" data-a="vsave" data-x="${esc(id)}">${id==='new'?'Keep with this sentence':'Save on this device'}</button>${canShare?`<button type="button" class="ab" data-a="vshare" data-x="${esc(id)}">Save for everyone</button>`:''}<button type="button" class="ab" data-a="vdiscard" data-x="${esc(id)}">Discard</button></div>`;
+  else h+=`<div class="vline"><button type="button" class="ab" data-a="vrec" data-x="${esc(id)}">${MIC}<span>${fam||shared||(v.pending)?'Record again':'Record'}</span></button></div>`;
+  if(id==='new'&&VREC.id==='new'&&VREC.pending)h+='<span class="vmsg">A recording will be saved with this sentence.</span>';
+  if(v.msg)h+=`<span class="vmsg">${esc(v.msg)}</span>`;
+  if(v.err)h+=`<span class="verr">${esc(v.err)}</span>`;
+  if(!hasToken()&&id!=='new'&&id[0]!=='u')h+='<span class="mute sm">To share a recording with every device, sign in on the <a href="/login?next=/talk/%23grownups">grown-ups’ login</a> first.</span>';
+  return h;
+}
+const paintVoice=()=>{const el=$('#voice');if(el)el.innerHTML=voiceInner(el.dataset.id)};
+function finishRec(id,r){if(VREC.id!==id||VREC.state!=='rec')return;const pending=VREC.pending;VREC={id,state:'preview',blob:r.blob,type:r.type,ms:r.ms,pending};paintVoice()}
 function editor(s){
   const ws=s?words(s,true):[];
-  return `<form class="ed" data-f="ed" data-x="${s?esc(s.id):'new'}"><label>English<input id="e-en" value="${esc(s?s.en:'')}" required></label><label>Tulu, in English letters<input id="e-tu" value="${esc(ws.map(p=>p[0]).join(' '))}" required autocapitalize="off"></label><label>Meaning of each word, in the same order, split by /<input id="e-gl" value="${esc(ws.map(p=>p[1]).join(' / '))}"></label><label>Say it to<select id="e-to">${['a','e','f'].map(t=>`<option value="${t}"${s&&s.to===t?' selected':''}>${AUD[t]}</option>`).join('')}</select></label><label class="cb"><input type="checkbox" id="e-v"${!s||s.v?' checked':''}> Checked by a Tulu speaker</label><div class="row"><button class="btn pri">Save</button><button type="button" class="btn" data-a="g-cancel">Cancel</button>${s&&F.edits[s.id]?`<button type="button" class="btn" data-a="g-reset" data-x="${esc(s.id)}">Undo my changes</button>`:''}${s&&s.l==='our'?`<button type="button" class="btn red" data-a="g-del" data-x="${esc(s.id)}">Delete</button>`:''}</div></form>`;
+  return `<form class="ed" data-f="ed" data-x="${s?esc(s.id):'new'}"><label>English<input id="e-en" value="${esc(s?s.en:'')}" required></label><label>Tulu, in English letters<input id="e-tu" value="${esc(ws.map(p=>p[0]).join(' '))}" required autocapitalize="off"></label><label>Meaning of each word, in the same order, split by /<input id="e-gl" value="${esc(ws.map(p=>p[1]).join(' / '))}"></label><label>Say it to<select id="e-to">${['a','e','f'].map(t=>`<option value="${t}"${s&&s.to===t?' selected':''}>${AUD[t]}</option>`).join('')}</select></label><label class="cb"><input type="checkbox" id="e-v"${!s||s.v?' checked':''}> Checked by a Tulu speaker</label><div class="voice" id="voice" data-id="${s?esc(s.id):'new'}">${voiceInner(s?s.id:'new')}</div><div class="row"><button class="btn pri">Save</button><button type="button" class="btn" data-a="g-cancel">Cancel</button>${s&&F.edits[s.id]?`<button type="button" class="btn" data-a="g-reset" data-x="${esc(s.id)}">Undo my changes</button>`:''}${s&&s.l==='our'?`<button type="button" class="btn red" data-a="g-del" data-x="${esc(s.id)}">Delete</button>`:''}</div></form>`;
 }
 function vGrown(){
   const need=ALL.filter(s=>!s.v).length;
@@ -504,11 +601,12 @@ function vGrown(){
   <section class="gsec"><h2>Learner's name</h2><form data-f="gname" class="row"><label for="gnm" class="sr">Learner's name</label><input id="gnm" class="field" maxlength="24" value="${esc(S.name)}" placeholder="Name"><button class="btn">Save name</button></form></section>
   <section class="gsec"><h2>Add a family sentence</h2><p class="mute">Things your family really says: nicknames, food, jokes. They appear in an "Our family" lesson.</p>${GED==='new'?editor(null):'<button class="btn pri" data-a="g-new">Add a sentence</button>'}</section>
   <section class="gsec"><h2>Check and fix sentences</h2><div class="chipgrid">${[['all','Lessons'],['check','Needs a check ('+need+')'],['mine','Changed or added']].concat(DBS.length?[['words','Word list ('+DBS.length+')']]:[]).map(([k,t])=>`<button class="chipb" aria-pressed="${GF===k}" data-a="g-f" data-x="${k}">${t}</button>`).join('')}</div>`;
-  for(const L of lessons()){const ss=list.filter(s=>s.l===L.id);if(!ss.length)continue;h+=`<h3 class="gh">${esc(L.t)}</h3><ul class="glist">${ss.map(s=>`<li><div class="gl"><b class="tu">${esc(tuText(s))}</b><span>${esc(enOf(s))}</span>${aud(s.to)}${chk(s)}${F.edits[s.id]?'<span class="pill">changed</span>':''}${GED===s.id?'':`<button class="lnk" data-a="g-edit" data-x="${esc(s.id)}">Edit</button>`}</div>${GED===s.id?editor(s):''}</li>`).join('')}</ul>`}
+  for(const L of lessons()){const ss=list.filter(s=>s.l===L.id);if(!ss.length)continue;h+=`<h3 class="gh">${esc(L.t)}</h3><ul class="glist">${ss.map(s=>`<li><div class="gl"><b class="tu">${esc(tuText(s))}</b><span>${esc(enOf(s))}</span>${aud(s.to)}${chk(s)}${F.edits[s.id]?'<span class="pill">changed</span>':''}${FAM.has(s.id)?'<span class="pill">Family audio</span>':''}${HOST[s.id]?'<span class="pill">Shared audio</span>':''}${GED===s.id?'':`<button class="lnk" data-a="g-edit" data-x="${esc(s.id)}">Edit</button>`}</div>${GED===s.id?editor(s):''}</li>`).join('')}</ul>`}
   if(!list.length)h+='<p class="mute">Nothing here yet.</p>';
   h+=`</section><section class="gsec"><h2>How to read the spellings</h2>${soundsTable()}</section>
-  <section class="gsec"><h2>Saving and backup</h2><p id="sync" class="mute">${esc(SY.msg)}</p><div class="row"><button class="btn" data-a="g-copy">Copy backup</button><button class="btn" data-a="g-show">Restore from a backup</button></div>${GBACK?`<textarea id="bk" class="field" aria-label="Backup text">${esc(GBACK==='show'?'':GBACK)}</textarea>${GBACK==='show'?'<div class="row"><button class="btn pri" data-a="g-restore">Restore</button></div>':''}`:''}${GMSG?`<p class="okmsg">${esc(GMSG)}</p>`:''}
-  <div class="row">${GWIPE?'<span>Erase all stars, streaks and practice history? Family sentences stay.</span><button class="btn red" data-a="g-wipe-yes">Yes, erase progress</button><button class="btn" data-a="g-wipe-no">Keep it</button>':'<button class="btn" data-a="g-wipe">Reset progress</button>'}</div></section>`;
+  ${ATTR.length?`<section class="gsec"><h2>Word recordings</h2><p class="mute">${ATTR.length} word clips come from open recordings. Thank you to the speakers:</p><ul class="credits">${ATTR.map(a=>`<li><b>${esc(a.key)}</b>: ${esc(a.author||'unknown speaker')}, ${/^https:\/\//.test(a.licenseUrl||'')?`<a href="${esc(a.licenseUrl)}">${esc(a.license||'license')}</a>`:esc(a.license||'')}${/^https:\/\//.test(a.sourceUrl||'')?` · <a href="${esc(a.sourceUrl)}">source</a>`:''}</li>`).join('')}</ul></section>`:''}
+  <section class="gsec"><h2>Saving and backup</h2><p id="sync" class="mute">${esc(SY.msg)} Backups don’t include voice recordings.</p><div class="row"><button class="btn" data-a="g-copy">Copy backup</button><button class="btn" data-a="g-show">Restore from a backup</button></div>${GBACK?`<textarea id="bk" class="field" aria-label="Backup text">${esc(GBACK==='show'?'':GBACK)}</textarea>${GBACK==='show'?'<div class="row"><button class="btn pri" data-a="g-restore">Restore</button></div>':''}`:''}${GMSG?`<p class="okmsg">${esc(GMSG)}</p>`:''}
+  <div class="row">${GWIPE?`<span>Erase all stars, streaks and practice history? Family sentences stay.</span>${FAM.size?`<label class="cb" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="wipeaud" style="width:22px;height:22px"> Also delete the ${FAM.size} family recording${FAM.size===1?'':'s'} on this device</label>`:''}<button class="btn red" data-a="g-wipe-yes">Yes, erase progress</button><button class="btn" data-a="g-wipe-no">Keep it</button>`:'<button class="btn" data-a="g-wipe">Reset progress</button>'}</div></section>`;
   return h;
 }
 
@@ -538,17 +636,59 @@ const ACT={
   check:()=>{const s=byId(SES.q[SES.i]);const ok=SES.ans.map(i=>SES.tiles[i]).join(' ')===words(s).map(p=>bare(p[0])).join(' ');SES.res=ok?'ok':'no';if(ok){SES.ok++;nudge(s.id)}else S.seen[s.id]=1;save();render()},
   pick:k=>{const s=byId(SES.q[SES.i]);SES.picked=+k;const ok=SES.opts[+k]===s.id;SES.res=ok?'ok':'no';if(ok){SES.ok++;nudge(s.id)}else S.seen[s.id]=1;save();render()},
   next:()=>nextQ(),
-  quit:()=>{SES=null;render(true)},
+  quit:()=>{clearSelf();if(TA)TA.player.stop();SES=null;render(true)},
   again:()=>start(SES.mode,SES.scope),
   bt:k=>{BS.tab=k;render()},bth:i=>{BS.th=+i;if(!THINGS[+i][2])BS.n=0;render()},bn:n=>{BS.n=+n;render()},bneg:x=>{BS.neg=x==='1';render()},bp:i=>{BS.p=+i;render()},bv:i=>{BS.v=+i;render()},
-  'g-f':k=>{GF=k;GED=null;render()},'g-edit':id=>{GED=id;render()},'g-new':()=>{GED='new';render()},'g-cancel':()=>{GED=null;render()},
+  'g-f':k=>{GF=k;GED=null;render()},'g-edit':id=>{cancelVoice();GED=id;render()},'g-new':()=>{cancelVoice();GED='new';render()},'g-cancel':()=>{cancelVoice();GED=null;render()},
   'g-reset':id=>{delete F.edits[id];saveF();ALL=all();GED=null;render()},
   'g-del':id=>{F.custom=F.custom.filter(c=>c.id!==id);saveF();ALL=all();GED=null;render()},
   'g-copy':()=>{const txt=JSON.stringify({app:'tulutalk',S,F});GMSG='';const done=()=>{GMSG='Backup copied. Paste it somewhere safe, like a note to yourself.';GBACK='';render()};try{navigator.clipboard.writeText(txt).then(done,()=>{GBACK=txt;GMSG='Copy the text in the box to keep a backup.';render()})}catch(e){GBACK=txt;GMSG='Copy the text in the box to keep a backup.';render()}},
   'g-show':()=>{GBACK='show';GMSG='';render()},
   'g-restore':()=>{try{const o=JSON.parse($('#bk').value);if(!o||o.app!=='tulutalk'||!o.S||!o.F)throw 0;S=Object.assign(blankS(),o.S);F=Object.assign(blankF(),o.F);save();saveF();ALL=all();GBACK='';GMSG='Restored.'}catch(e){GMSG='That text is not a Tulu Talk backup.'}render()},
   'g-wipe':()=>{GWIPE=true;render()},'g-wipe-no':()=>{GWIPE=false;render()},
-  'g-wipe-yes':()=>{S=Object.assign(blankS(),{name:S.name});GWIPE=false;GMSG='Progress erased.';save();render()}
+  'g-wipe-yes':()=>{const delAud=!!($('#wipeaud')&&$('#wipeaud').checked);S=Object.assign(blankS(),{name:S.name});GWIPE=false;GMSG='Progress erased.';save();
+    if(delAud&&TA){TA.store.clearAll().then(()=>{FAM.clear();GMSG='Progress and family recordings erased.';render()},()=>{GMSG='Progress erased, but the recordings could not be deleted.';render()})}
+    render()},
+  play:(id,y)=>{const s=byId(id),c=sentClip(s),k='s:'+id;if(!c||!TA)return;if(isOn(k)&&y!=='slow'){TA.player.stop();return}playClip(c,{slow:y==='slow',key:k})},
+  pw:t=>{const c=wordClip(t);if(c&&TA)playClip({src:c},{key:'w:'+wkey(t)})},
+  bplay:(x,y)=>{const cl=BPS.map(p=>wordClip(p[0]));if(cl.length&&cl.every(Boolean))playClip({seq:cl},{slow:y==='slow',key:'b'})},
+  selfrec:()=>{if(!TA)return;clearSelf();SELF.state='starting';paintSelf();
+    TA.recorder.start({maxMs:10000,onTick:ms=>{SELF.ms=ms;paintSelf()},onLimit:r=>{if(SELF.state==='rec'){SELF.url=URL.createObjectURL(r.blob);SELF.state='idle';SELF.ctrl=null;paintSelf()}}})
+      .then(ctrl=>{if(SELF.state!=='starting'){ctrl.cancel();return}SELF.ctrl=ctrl;SELF.state='rec';paintSelf()})
+      .catch(e=>{SELF={state:'idle',url:null,ctrl:null,ms:0,err:e.message};paintSelf()})},
+  selfstop:()=>{if(SELF.state!=='rec'||!SELF.ctrl)return;const c=SELF.ctrl;c.stop().then(r=>{if(SELF.ctrl!==c)return;SELF.url=URL.createObjectURL(r.blob);SELF.state='idle';SELF.ctrl=null;paintSelf()},e=>{SELF={state:'idle',url:null,ctrl:null,ms:0,err:e.message};paintSelf()})},
+  selfplay:()=>{if(SELF.url&&TA)playClip({src:SELF.url},{key:'me'})},
+  vrec:id=>{if(!TA)return;const pending=VREC.id===id?VREC.pending:undefined;cancelVoice();TA.player.stop();VREC={id,state:'starting',pending};paintVoice();
+    TA.recorder.start({maxMs:15000,onTick:ms=>{if(VREC.id===id&&VREC.state==='rec'){VREC.ms=ms;paintVoice()}},onLimit:r=>finishRec(id,r)})
+      .then(ctrl=>{if(VREC.id!==id||VREC.state!=='starting'){ctrl.cancel();return}VREC.ctrl=ctrl;VREC.state='rec';VREC.ms=0;paintVoice()})
+      .catch(e=>{VREC={id,state:'idle',err:e.message,pending};paintVoice()})},
+  vstop:id=>{if(VREC.id!==id||!VREC.ctrl)return;VREC.ctrl.stop().then(r=>finishRec(id,r),e=>{VREC={id,state:'idle',err:e.message,pending:VREC.pending};paintVoice()})},
+  vcancel:id=>{const pending=VREC.pending;cancelVoice();VREC={id,state:'idle',pending};paintVoice()},
+  vdiscard:id=>{VREC={id,state:'idle',pending:VREC.pending};paintVoice()},
+  vpreview:()=>{if(VREC.blob&&TA)playClip({src:VREC.blob},{key:'v'})},
+  vplayfam:id=>{const f=FAM.get(id);if(f&&TA)playClip({src:f.blob},{key:'f:'+id})},
+  vplayhost:id=>{if(HOST[id]&&TA)playClip({src:HOST[id]},{key:'h:'+id})},
+  vsave:id=>{
+    if(VREC.id!==id||!VREC.blob)return;const rec={blob:VREC.blob,type:VREC.type,ms:VREC.ms};
+    if(id==='new'){VREC={id,state:'idle',pending:rec};paintVoice();return}
+    TA.store.set(id,rec.blob,{ms:rec.ms}).then(()=>{FAM.set(id,rec);VREC={id,state:'idle',msg:'Saved on this device. It plays first here.'};paintVoice();refreshBadges()},
+      e=>{VREC.err='Could not save the recording: '+(e&&e.message||'storage is not available');paintVoice()})},
+  vdel:id=>{TA.store.delete(id).then(()=>{FAM.delete(id);VREC={id,state:'idle',msg:'Removed from this device.'};paintVoice();refreshBadges()},()=>{VREC={id,state:'idle',err:'Could not remove the recording.'};paintVoice()})},
+  vshare:id=>{
+    if(VREC.id!==id||!VREC.blob)return;let token='';try{token=localStorage.getItem('token')||''}catch(e){}
+    const type=(VREC.type||'audio/webm').split(';')[0];VREC.msg='Uploading…';VREC.err='';paintVoice();
+    fetch('/api/talk/audio/'+encodeURIComponent(id),{method:'POST',headers:{'Content-Type':type,Authorization:'Bearer '+token},body:VREC.blob})
+      .then(async r=>{const j=await r.json().catch(()=>({}));
+        if(r.status===201&&j.url&&String(j.url).startsWith('/api/talk/audio/')){HOST[id]=j.url;VREC={id,state:'idle',msg:'Shared. Every device now hears this unless it has its own family recording.'}}
+        else if(r.status===401||r.status===403)VREC=Object.assign(VREC,{msg:'',err:'Only the admin account can share recordings. Sign in on the grown-ups’ login, then try again.'});
+        else if(r.status===503)VREC=Object.assign(VREC,{msg:'',err:'Shared recordings are not set up on the server yet.'});
+        else VREC=Object.assign(VREC,{msg:'',err:(j&&j.error)||'Upload failed.'});
+        paintVoice();refreshBadges()})
+      .catch(()=>{VREC=Object.assign(VREC,{msg:'',err:'Upload failed. Check the connection and try again.'});paintVoice()})},
+  vunshare:id=>{let token='';try{token=localStorage.getItem('token')||''}catch(e){}
+    fetch('/api/talk/audio/'+encodeURIComponent(id),{method:'DELETE',headers:{Authorization:'Bearer '+token}})
+      .then(r=>{if(r.ok){delete HOST[id];VREC={id,state:'idle',msg:'Shared recording removed.'}}else VREC={id,state:'idle',err:r.status===403||r.status===401?'Only the admin account can remove shared recordings.':'Could not remove it.'};paintVoice();refreshBadges()})
+      .catch(()=>{VREC={id,state:'idle',err:'Could not remove it.'};paintVoice()})}
 };
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const f=ACT[b.dataset.a];if(f){e.preventDefault();f(b.dataset.x,b.dataset.y)}});
 document.addEventListener('submit',e=>{
@@ -558,14 +698,15 @@ document.addEventListener('submit',e=>{
     const id=e.target.dataset.x,en=$('#e-en').value.trim(),tu=$('#e-tu').value.replace(/[|:]/g,'').trim();if(!en||!tu)return;
     const gl=$('#e-gl').value.split('/').map(x=>x.replace(/[|:]/g,'').trim());
     const rec={en,w:tu.split(/\s+/).map((t,i)=>t+':'+(gl[i]||'')).join('|'),to:$('#e-to').value,v:$('#e-v').checked?1:0};
-    if(id==='new')F.custom.push(Object.assign({id:'u'+Date.now().toString(36)},rec));
+    if(id==='new'){const nid='u'+Date.now().toString(36);F.custom.push(Object.assign({id:nid},rec));
+      const pend=VREC.id==='new'&&VREC.pending;if(pend&&TA)TA.store.set(nid,pend.blob,{ms:pend.ms}).then(()=>{FAM.set(nid,pend);if(!GED)render()},()=>toast('The sentence was saved, but its recording could not be.'))}
     else if(id[0]==='u'){const c=F.custom.find(c=>c.id===id);if(c)Object.assign(c,rec)}
     else F.edits[id]=rec;
-    saveF();ALL=all();GED=null;GMSG='';render();
+    saveF();ALL=all();cancelVoice();GED=null;GMSG='';render();
   }
 });
 document.addEventListener('keydown',e=>{if(e.target.closest('input,textarea,select'))return;const h=location.hash;if(!h.startsWith('#lesson-'))return;if(e.key==='ArrowRight')ACT.ln(h.slice(8));if(e.key==='ArrowLeft')ACT.lp(h.slice(8))});
-window.addEventListener('hashchange',()=>{if(location.hash!=='#practice')SES=null;GED=null;GMSG='';GBACK='';GWIPE=false;render(true)});
+window.addEventListener('hashchange',()=>{if(TA)TA.player.stop();clearSelf();cancelVoice();if(location.hash!=='#practice')SES=null;GED=null;GMSG='';GBACK='';GWIPE=false;render(true)});
 
 /* ---------- no login: everything is kept in this browser ---------- */
 const SY={msg:'Progress and family changes are saved in this browser only. Use Copy backup to move them to another device.'};
@@ -591,6 +732,8 @@ async function loadDb(){
     const res=await fetch('/api/talk/sentences',{headers:{Accept:'application/json'}});
     if(!res.ok)throw new Error('HTTP '+res.status);
     const j=await res.json();
+    const a=j&&typeof j.audio==='object'&&j.audio?j.audio:{};HOST={};
+    for(const k of Object.keys(a))if(typeof a[k]==='string'&&a[k].startsWith('/api/talk/audio/'))HOST[k]=a[k];
     const lex=new Map();
     for(const row of RAW)for(const [t,g] of words({w:row[5]},true)){const k=norm(t);if(k&&!t.includes('{N}')&&!lex.has(k))lex.set(k,g)}
     for(const p of Array.isArray(j.words)?j.words:[]){if(Array.isArray(p)&&typeof p[0]==='string'&&typeof p[1]==='string'){const k=norm(p[0]);if(k)lex.set(k,p[1].trim())}}
@@ -605,10 +748,23 @@ async function loadDb(){
     DBSTATE='ok';
   }catch(e){DBSTATE='off'}
   ALL=all();
-  if(!SES)render(false);
 }
+// keep play buttons in step with what is playing
+function refreshBadges(){if(!GED&&location.hash==='#grownups')render()}
+if(TA)TA.player.onChange((st,key)=>{document.querySelectorAll('[data-k]').forEach(b=>b.classList.toggle('on',st!=='idle'&&b.dataset.k===key))});
+const relClip=v=>typeof v==='string'&&/^audio\/[A-Za-z0-9_.\/-]+\.(m4a|mp3)$/.test(v)&&!v.includes('..');
+async function loadJson(path){try{const r=await fetch(path,{headers:{Accept:'application/json'}});if(!r.ok)return null;return JSON.parse(await r.text())}catch(e){return null}}
+async function loadClips(){
+  const [w,se,at]=await Promise.all([loadJson('audio/words.json'),loadJson('audio/sentences.json'),loadJson('audio/attribution.json')]);
+  WORDS={};SENTS={};
+  if(w&&typeof w==='object')for(const k of Object.keys(w))if(relClip(w[k]))WORDS[k]=w[k];
+  if(se&&typeof se==='object')for(const k of Object.keys(se))if(relClip(se[k]))SENTS[k]=se[k];
+  ATTR=Array.isArray(at)?at.filter(x=>x&&typeof x==='object').slice(0,2000):[];
+  const el=$('#attr');if(el&&ATTR.length){el.textContent=' Word recordings: '+ATTR.length+' open clips, credited in Grown-ups.'}
+}
+async function loadFamily(){if(!TA)return;try{const m=await TA.store.getAll();m.forEach((v,k)=>{if(v&&v.blob)FAM.set(k,{blob:v.blob,type:v.type,ms:v.ms})})}catch(e){}}
 render(false);
-loadDb();
+Promise.all([loadDb(),loadClips(),loadFamily()]).then(()=>{if(!SES&&!GED)render(false)});
 }
 </script>
 </body>

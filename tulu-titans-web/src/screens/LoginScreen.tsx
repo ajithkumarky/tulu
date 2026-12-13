@@ -29,7 +29,9 @@ const LoginScreen = () => {
       if (response.ok) {
         const data = await response.json();
         localStorage.setItem('token', data.token);
-        navigate(next);
+        // Tulu Talk (/talk/) is a separate page, not a route inside this app
+        if (next.startsWith('/talk')) window.location.assign(next);
+        else navigate(next);
       } else {
         const errorData = await response.json().catch(() => null);
         setError(errorData?.error || 'Invalid username or password');

@@ -146,6 +146,11 @@ const AdminScreen = () => {
         <BackLink onClick={() => navigate('/')}>Back to Home</BackLink>
       </TopBar>
 
+      <Message>
+        Approved sentences appear in Tulu Talk within 5 minutes. To record how a sentence sounds, open{' '}
+        <a href="/talk/#grownups">Tulu Talk → Grown-ups</a>, edit the sentence and choose <b>Save for everyone</b>.
+      </Message>
+
       <FilterBar>
         {(['all', 'pending', 'approved', 'needs_correction'] as StatusFilter[]).map(s => (
           <FilterButton

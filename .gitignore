@@ -68,3 +68,7 @@ tulu-titans-web/download_images.js
 *.log
 npm-debug.log*
 yarn-debug.log*
+
+# Tulu Talk audio importer downloads and exports
+scripts/audio/.cache/
+hf-export/

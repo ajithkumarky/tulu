@@ -16,6 +16,12 @@
 		"database_id": "58c96c4b-eccb-46eb-9416-26f99ae575f5"
 	  }
 	],
+	"r2_buckets": [
+	  {
+		"binding": "AUDIO",
+		"bucket_name": "tulu-talk-audio"
+	  }
+	],
 	"assets": {
 	  "directory": "../tulu-titans-web/build",
 	  "binding": "ASSETS",

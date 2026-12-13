@@ -6,6 +6,8 @@ beforeAll(async () => {
 	await env.DB.exec(
 		"CREATE TABLE IF NOT EXISTS vocabulary (id INTEGER PRIMARY KEY, tulu_word TEXT, english_translation TEXT, image_name TEXT, tulu_sentence_roman TEXT, sentence_english_translation TEXT, sentence_status TEXT DEFAULT 'pending', sentence_notes TEXT DEFAULT NULL)"
 	);
+	// let the worker create its own tables (talk_audio) once, outside the per-test rollback
+	await (await SELF.fetch('https://example.com/api/talk/sentences')).arrayBuffer();
 });
 
 describe('GET /api/talk/sentences', () => {

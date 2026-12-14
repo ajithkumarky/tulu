@@ -64,7 +64,7 @@ describe('Tulu Talk audio', () => {
 		expect(await status(upload('..%2Fsecret', clip(10), adminToken))).toBe(400);
 		expect(await status(upload('g1', clip(10), adminToken, 'text/html'))).toBe(415);
 		expect(await status(upload('g1', new Uint8Array(0), adminToken))).toBe(400);
-		expect(await status(upload('g1', clip(2 * 1024 * 1024 + 1), adminToken))).toBe(413);
+		expect(await status(upload('g1', clip(1024 * 1024 + 1), adminToken))).toBe(413);
 	});
 
 	it('stores a clip, lists it, and serves it whole or by byte range', async () => {
@@ -103,11 +103,32 @@ describe('Tulu Talk audio', () => {
 		await new Promise(r => setTimeout(r, 5));
 		const second = (await (await upload('d12', clip(80), adminToken, 'audio/webm')).json()) as { url: string };
 		expect(second.url).not.toBe(first.url);
-		const listed = await env.AUDIO!.list({ prefix: 'talk-audio/d12-' });
-		expect(listed.objects.length).toBe(1);
+		const rows = await env.DB.prepare("SELECT COUNT(*) AS n FROM talk_audio_clips WHERE sentence_id = 'd12'").first<{ n: number }>();
+		expect(rows?.n).toBe(1);
 		const res = await SELF.fetch(BASE + second.url);
 		expect(res.headers.get('Content-Type')).toBe('audio/webm');
 		expect((await res.arrayBuffer()).byteLength).toBe(80);
+	});
+
+	it('refuses uploads past the total storage cap (6000 bytes in tests)', async () => {
+		expect(await status(upload('g5', clip(2500), adminToken))).toBe(201);
+		expect(await status(upload('g6', clip(2500), adminToken))).toBe(201);
+		const full = await upload('g7', clip(1500), adminToken);
+		expect(full.status).toBe(507);
+		expect(((await full.json()) as { error: string }).error).toMatch(/full/);
+		// replacing a clip only counts the new size
+		expect(await status(upload('g6', clip(3400), adminToken))).toBe(201);
+		// removing one frees room again
+		expect(await status(SELF.fetch(`${BASE}/api/talk/audio/g5`, { method: 'DELETE', headers: { Authorization: `Bearer ${adminToken}` } }))).toBe(200);
+		expect(await status(upload('g7', clip(1500), adminToken))).toBe(201);
+	});
+
+	it('answers a byte range it cannot satisfy with 416', async () => {
+		const { url } = (await (await upload('g8', clip(100), adminToken)).json()) as { url: string };
+		const res = await SELF.fetch(BASE + url, { headers: { Range: 'bytes=500-600' } });
+		expect(res.status).toBe(416);
+		expect(res.headers.get('Content-Range')).toBe('bytes */100');
+		await res.arrayBuffer();
 	});
 
 	it('deletes a clip', async () => {
@@ -117,6 +138,7 @@ describe('Tulu Talk audio', () => {
 		expect(await status(SELF.fetch(`${BASE}/api/talk/audio/g2`))).toBe(404);
 		const list = (await (await SELF.fetch(`${BASE}/api/talk/sentences`)).json()) as { audio: Record<string, string> };
 		expect(list.audio).toEqual({});
-		expect((await env.AUDIO!.list({ prefix: 'talk-audio/g2-' })).objects.length).toBe(0);
+		const rows = await env.DB.prepare("SELECT COUNT(*) AS n FROM talk_audio_clips WHERE sentence_id = 'g2'").first<{ n: number }>();
+		expect(rows?.n).toBe(0);
 	});
 });

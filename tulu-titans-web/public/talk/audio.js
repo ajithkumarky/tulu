@@ -185,7 +185,10 @@
       const mime = pickMime();
       let mr;
       try {
-        mr = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
+        // 64 kbps keeps a 15 s clip near 120 KB, small enough to store many in the site's database
+        const ropts = { audioBitsPerSecond: 64000 };
+        if (mime) ropts.mimeType = mime;
+        mr = new MediaRecorder(stream, ropts);
       } catch (e) {
         stream.getTracks().forEach(t => t.stop());
         throw new Error('Recording is not supported in this browser.');

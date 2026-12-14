@@ -3,7 +3,7 @@
 Tulu Talk plays audio in this order:
 
 1. **Family recording on this device.** Recorded in Tulu Talk → Grown-ups and kept in the browser (IndexedDB).
-2. **Shared recording.** Recorded in Grown-ups while signed in as the admin and saved for everyone (R2 bucket `tulu-talk-audio`).
+2. **Shared recording.** Recorded in Grown-ups while signed in as the admin and saved for everyone. These are stored in the site's D1 database, at up to 1 MB per clip and 100 MB in total, so no paid storage is needed.
 3. **Static sentence clip** from `public/talk/audio/sentences.json`.
 4. **Word clips played one after another**, when every word in the sentence has a clip in `public/talk/audio/words.json`. Word clips also make the underlined words tappable and turn on *Play sentence* in the Builder.
 

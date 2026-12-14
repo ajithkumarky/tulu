@@ -5,7 +5,7 @@ export default defineWorkersConfig({
 		poolOptions: {
 			workers: {
 				wrangler: { configPath: './wrangler.jsonc' },
-				miniflare: { bindings: { AUTH_SECRET: 'test-secret' } },
+				miniflare: { bindings: { AUTH_SECRET: 'test-secret', AUDIO_MAX_TOTAL_BYTES: '6000' } },
 			},
 		},
 	},

@@ -4,7 +4,7 @@ interface Env {
 	DB: D1Database;
 	ASSETS: Fetcher;
 	AUTH_SECRET: string;
-	AUDIO?: R2Bucket; // Tulu Talk recordings; optional so the site still works before the bucket exists
+	AUDIO_MAX_TOTAL_BYTES?: string; // optional cap on all shared recordings together (default 100 MB)
 }
 
 // --- Admin access control ---
@@ -193,16 +193,18 @@ async function ensureSentenceColumns(db: D1Database): Promise<void> {
 	sentenceColumnsEnsured = true;
 }
 
-// --- Tulu Talk audio: one hosted clip per sentence id, stored in R2 ---
+// --- Tulu Talk audio: one shared clip per sentence id, stored in D1 ---
+// D1 on the Workers Free plan stops at its limits instead of billing, and each
+// clip is small (15 s at 64 kbps is about 120 KB), so no paid storage is needed.
 let audioTableEnsured = false;
 async function ensureAudioTable(db: D1Database): Promise<void> {
 	if (audioTableEnsured) return;
 	await db.prepare(
-		`CREATE TABLE IF NOT EXISTS talk_audio (
+		`CREATE TABLE IF NOT EXISTS talk_audio_clips (
 			sentence_id TEXT PRIMARY KEY,
-			r2_key TEXT NOT NULL,
 			content_type TEXT NOT NULL,
-			bytes INTEGER NOT NULL DEFAULT 0,
+			bytes INTEGER NOT NULL,
+			data BLOB NOT NULL,
 			verified INTEGER NOT NULL DEFAULT 1,
 			updated_at INTEGER NOT NULL
 		)`
@@ -212,18 +214,37 @@ async function ensureAudioTable(db: D1Database): Promise<void> {
 
 // Sentence ids look like g1, d123 (vocabulary row 123) or u... (family sentences).
 const AUDIO_ID_RE = /^[a-z][a-z0-9_-]{0,40}$/i;
-const AUDIO_EXT: Record<string, string> = {
-	'audio/mp4': 'm4a',
-	'audio/x-m4a': 'm4a',
-	'audio/aac': 'aac',
-	'audio/mpeg': 'mp3',
-	'audio/webm': 'webm',
-	'audio/ogg': 'ogg',
-	'audio/wav': 'wav',
-	'audio/x-wav': 'wav',
-};
-const MAX_AUDIO_BYTES = 2 * 1024 * 1024; // ~15 s of speech is well under this
+const AUDIO_TYPES = new Set(['audio/mp4', 'audio/x-m4a', 'audio/aac', 'audio/mpeg', 'audio/webm', 'audio/ogg', 'audio/wav', 'audio/x-wav']);
+const MAX_AUDIO_BYTES = 1024 * 1024; // one clip; D1 allows up to 2 MB per value
+const DEFAULT_MAX_TOTAL_AUDIO_BYTES = 100 * 1024 * 1024; // all clips together; the free D1 database holds 500 MB
 const audioUrl = (id: string, updatedAt: number) => `/api/talk/audio/${encodeURIComponent(id)}?v=${updatedAt}`;
+
+// D1 may hand BLOBs back as an ArrayBuffer, a typed array or an array of numbers.
+function blobBytes(v: unknown): Uint8Array {
+	if (v instanceof ArrayBuffer) return new Uint8Array(v);
+	if (ArrayBuffer.isView(v)) return new Uint8Array(v.buffer, v.byteOffset, v.byteLength);
+	if (Array.isArray(v)) return Uint8Array.from(v as number[]);
+	return new Uint8Array(0);
+}
+
+// One byte range ("bytes=0-1", "bytes=990-", "bytes=-10"). null = whole file, 'bad' = unsatisfiable.
+function parseRange(header: string | null, size: number): { start: number; end: number } | null | 'bad' {
+	if (!header) return null;
+	const m = header.match(/^bytes=(\d*)-(\d*)$/);
+	if (!m || (m[1] === '' && m[2] === '')) return null;
+	let start: number, end: number;
+	if (m[1] === '') {
+		const suffix = parseInt(m[2], 10);
+		if (!suffix) return 'bad';
+		start = Math.max(0, size - suffix);
+		end = size - 1;
+	} else {
+		start = parseInt(m[1], 10);
+		end = m[2] === '' ? size - 1 : Math.min(parseInt(m[2], 10), size - 1);
+	}
+	if (start >= size || start > end) return 'bad';
+	return { start, end };
+}
 
 // --- Input validation ---
 function validateUsername(username: string): string | null {
@@ -437,13 +458,11 @@ export default {
 					]);
 					const wordPairs = (words.results as { tulu_word: string; english_translation: string }[]).map(w => [w.tulu_word, w.english_translation]);
 					const audio: Record<string, string> = {};
-					if (env.AUDIO) {
-						await ensureAudioTable(env.DB);
-						const { results: clips } = await env.DB.prepare(
-							'SELECT sentence_id, updated_at FROM talk_audio WHERE verified = 1'
-						).all<{ sentence_id: string; updated_at: number }>();
-						for (const c of clips) audio[c.sentence_id] = audioUrl(c.sentence_id, c.updated_at);
-					}
+					await ensureAudioTable(env.DB);
+					const { results: clips } = await env.DB.prepare(
+						'SELECT sentence_id, updated_at FROM talk_audio_clips WHERE verified = 1'
+					).all<{ sentence_id: string; updated_at: number }>();
+					for (const c of clips) audio[c.sentence_id] = audioUrl(c.sentence_id, c.updated_at);
 					return Response.json(
 						{ sentences: sentences.results, words: wordPairs, audio },
 						{ headers: { ...apiHeaders, 'Cache-Control': 'public, max-age=300' } }
@@ -454,7 +473,7 @@ export default {
 				}
 			}
 
-			// --- Tulu Talk: hosted audio clips (anyone can listen; only the admin can upload or delete) ---
+			// --- Tulu Talk: shared audio clips (anyone can listen; only the admin can upload or delete) ---
 			const audioMatch = url.pathname.match(/^\/api\/talk\/audio\/([^/]+)$/);
 			if (audioMatch) {
 				let id = '';
@@ -466,17 +485,18 @@ export default {
 				if (!AUDIO_ID_RE.test(id)) {
 					return new Response(JSON.stringify({ error: 'Invalid sentence id' }), { status: 400, headers: apiHeaders });
 				}
-				if (!env.AUDIO) {
-					return new Response(JSON.stringify({ error: 'Audio storage is not set up' }), { status: 503, headers: apiHeaders });
-				}
-				const bucket = env.AUDIO;
 
 				if (request.method === 'GET' || request.method === 'HEAD') {
 					try {
 						await ensureAudioTable(env.DB);
-						const row = await env.DB.prepare('SELECT r2_key, content_type FROM talk_audio WHERE sentence_id = ? AND verified = 1')
+						const head = request.method === 'HEAD';
+						const row = await env.DB.prepare(
+							head
+								? 'SELECT content_type, bytes, updated_at FROM talk_audio_clips WHERE sentence_id = ? AND verified = 1'
+								: 'SELECT content_type, bytes, updated_at, data FROM talk_audio_clips WHERE sentence_id = ? AND verified = 1'
+						)
 							.bind(id)
-							.first<{ r2_key: string; content_type: string }>();
+							.first<{ content_type: string; bytes: number; updated_at: number; data?: unknown }>();
 						if (!row) {
 							return new Response(JSON.stringify({ error: 'No audio for this sentence' }), { status: 404, headers: apiHeaders });
 						}
@@ -485,34 +505,25 @@ export default {
 							'Accept-Ranges': 'bytes',
 							// URLs carry ?v=<updated_at>, so a re-recording gets a new URL
 							'Cache-Control': 'public, max-age=31536000, immutable',
+							ETag: `"${id}-${row.updated_at}"`,
 						});
-						if (request.method === 'HEAD') {
-							const head = await bucket.head(row.r2_key);
-							if (!head) return new Response(null, { status: 404 });
-							headers.set('Content-Length', String(head.size));
-							headers.set('ETag', head.httpEtag);
+						if (head) {
+							headers.set('Content-Length', String(row.bytes));
 							return new Response(null, { status: 200, headers });
 						}
+						const data = blobBytes(row.data);
 						// iOS Safari only plays media from servers that answer byte-range requests
-						const rangeHeader = request.headers.get('Range');
-						let obj: R2ObjectBody | null;
-						try {
-							obj = (await bucket.get(row.r2_key, rangeHeader ? { range: request.headers } : undefined)) as R2ObjectBody | null;
-						} catch {
-							return new Response(null, { status: 416, headers: { 'Content-Range': 'bytes */*' } });
+						const range = parseRange(request.headers.get('Range'), data.byteLength);
+						if (range === 'bad') {
+							return new Response(null, { status: 416, headers: { 'Content-Range': `bytes */${data.byteLength}` } });
 						}
-						if (!obj) return new Response(JSON.stringify({ error: 'Audio file missing' }), { status: 404, headers: apiHeaders });
-						headers.set('ETag', obj.httpEtag);
-						const r = obj.range as { offset?: number; length?: number; suffix?: number } | undefined;
-						if (rangeHeader && r) {
-							const offset = r.offset ?? (r.suffix !== undefined ? obj.size - r.suffix : 0);
-							const length = r.length ?? obj.size - offset;
-							headers.set('Content-Range', `bytes ${offset}-${offset + length - 1}/${obj.size}`);
-							headers.set('Content-Length', String(length));
-							return new Response(obj.body, { status: 206, headers });
+						if (range) {
+							headers.set('Content-Range', `bytes ${range.start}-${range.end}/${data.byteLength}`);
+							headers.set('Content-Length', String(range.end - range.start + 1));
+							return new Response(data.slice(range.start, range.end + 1), { status: 206, headers });
 						}
-						headers.set('Content-Length', String(obj.size));
-						return new Response(obj.body, { status: 200, headers });
+						headers.set('Content-Length', String(data.byteLength));
+						return new Response(data, { status: 200, headers });
 					} catch (error) {
 						console.error('Error serving audio:', error);
 						return new Response(JSON.stringify({ error: 'Error serving audio' }), { status: 500, headers: apiHeaders });
@@ -529,22 +540,17 @@ export default {
 							return new Response(JSON.stringify({ error: 'Forbidden' }), { status: 403, headers: apiHeaders });
 						}
 						await ensureAudioTable(env.DB);
-						const existing = await env.DB.prepare('SELECT r2_key FROM talk_audio WHERE sentence_id = ?')
-							.bind(id)
-							.first<{ r2_key: string }>();
 
 						if (request.method === 'DELETE') {
-							if (!existing) {
+							const res = await env.DB.prepare('DELETE FROM talk_audio_clips WHERE sentence_id = ?').bind(id).run();
+							if (!res.meta.changes) {
 								return new Response(JSON.stringify({ error: 'No audio for this sentence' }), { status: 404, headers: apiHeaders });
 							}
-							await env.DB.prepare('DELETE FROM talk_audio WHERE sentence_id = ?').bind(id).run();
-							await bucket.delete(existing.r2_key);
 							return Response.json({ deleted: true, sentenceId: id }, { headers: apiHeaders });
 						}
 
 						const type = (request.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase();
-						const ext = AUDIO_EXT[type];
-						if (!ext) {
+						if (!AUDIO_TYPES.has(type)) {
 							return new Response(JSON.stringify({ error: 'Unsupported audio type' }), { status: 415, headers: apiHeaders });
 						}
 						const declared = parseInt(request.headers.get('Content-Length') || '0', 10);
@@ -558,19 +564,27 @@ export default {
 						if (body.byteLength > MAX_AUDIO_BYTES) {
 							return new Response(JSON.stringify({ error: 'Recording is too long' }), { status: 413, headers: apiHeaders });
 						}
+						// Hard cap on all shared recordings together, so the database never fills up
+						const cap = parseInt(env.AUDIO_MAX_TOTAL_BYTES || '', 10) || DEFAULT_MAX_TOTAL_AUDIO_BYTES;
+						const others = await env.DB.prepare('SELECT COALESCE(SUM(bytes), 0) AS total FROM talk_audio_clips WHERE sentence_id != ?')
+							.bind(id)
+							.first<{ total: number }>();
+						if ((others?.total || 0) + body.byteLength > cap) {
+							return new Response(
+								JSON.stringify({ error: `Shared audio storage is full (${Math.round(cap / 1048576)} MB). Remove some shared recordings first.` }),
+								{ status: 507, headers: apiHeaders }
+							);
+						}
 						const now = Date.now();
-						const key = `talk-audio/${id}-${now}.${ext}`;
-						await bucket.put(key, body, { httpMetadata: { contentType: type } });
 						await env.DB.prepare(
-							`INSERT INTO talk_audio (sentence_id, r2_key, content_type, bytes, verified, updated_at)
+							`INSERT INTO talk_audio_clips (sentence_id, content_type, bytes, data, verified, updated_at)
 							 VALUES (?, ?, ?, ?, 1, ?)
 							 ON CONFLICT(sentence_id) DO UPDATE SET
-							   r2_key = excluded.r2_key, content_type = excluded.content_type,
-							   bytes = excluded.bytes, verified = 1, updated_at = excluded.updated_at`
+							   content_type = excluded.content_type, bytes = excluded.bytes,
+							   data = excluded.data, verified = 1, updated_at = excluded.updated_at`
 						)
-							.bind(id, key, type, body.byteLength, now)
+							.bind(id, type, body.byteLength, body, now)
 							.run();
-						if (existing && existing.r2_key !== key) await bucket.delete(existing.r2_key);
 						return Response.json({ sentenceId: id, url: audioUrl(id, now) }, { status: 201, headers: apiHeaders });
 					} catch (error) {
 						console.error('Error saving audio:', error);

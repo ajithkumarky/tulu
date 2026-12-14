@@ -1,1 +1,330 @@
-[]
+[
+  {
+    "key": "Bala!",
+    "kind": "sentence",
+    "author": "LanguagesHome Native Tulu Collection via JayanthaNayak/tulu-speech-audioset",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "sourceUrl": "https://huggingface.co/datasets/JayanthaNayak/tulu-speech-audioset"
+  },
+  {
+    "key": "Kullu.",
+    "kind": "sentence",
+    "author": "LanguagesHome Native Tulu Collection via JayanthaNayak/tulu-speech-audioset",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "sourceUrl": "https://huggingface.co/datasets/JayanthaNayak/tulu-speech-audioset"
+  },
+  {
+    "key": "Solmelu.",
+    "kind": "sentence",
+    "author": "BHARATHESHA ALASANDEMAJALU",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Tcy-%E0%B2%B8%E0%B3%8A%E0%B2%B2%E0%B3%8D%E0%B2%AE%E0%B3%86%E0%B2%B2%E0%B3%81.ogg"
+  },
+  {
+    "key": "Yaan barpe!",
+    "kind": "sentence",
+    "author": "LanguagesHome Native Tulu Collection via JayanthaNayak/tulu-speech-audioset",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "sourceUrl": "https://huggingface.co/datasets/JayanthaNayak/tulu-speech-audioset"
+  },
+  {
+    "key": "ATi",
+    "kind": "word",
+    "author": "Speaker: Bharathesha Alasandemajalu Recorder: Bharathesha Alasandemajalu",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:LL-Q34251_(tcy)-Bharathesha_Alasandemajalu-%E0%B2%86%E0%B2%9F%E0%B2%BF.wav"
+  },
+  {
+    "key": "au",
+    "kind": "word",
+    "author": "LanguagesHome Native Tulu Collection via JayanthaNayak/tulu-speech-audioset",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "sourceUrl": "https://huggingface.co/datasets/JayanthaNayak/tulu-speech-audioset"
+  },
+  {
+    "key": "Bala",
+    "kind": "word",
+    "author": "LanguagesHome Native Tulu Collection via JayanthaNayak/tulu-speech-audioset",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "sourceUrl": "https://huggingface.co/datasets/JayanthaNayak/tulu-speech-audioset"
+  },
+  {
+    "key": "balipu",
+    "kind": "word",
+    "author": "LanguagesHome Native Tulu Collection via JayanthaNayak/tulu-speech-audioset",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "sourceUrl": "https://huggingface.co/datasets/JayanthaNayak/tulu-speech-audioset"
+  },
+  {
+    "key": "bElae",
+    "kind": "word",
+    "author": "BHARATHESHA ALASANDEMAJALU",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Tcy-%E0%B2%AC%E0%B3%87%E0%B2%B2%E0%B3%86.ogg"
+  },
+  {
+    "key": "bontel",
+    "kind": "word",
+    "author": "Speaker: Bharathesha Alasandemajalu Recorder: Bharathesha Alasandemajalu",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:LL-Q34251_(tcy)-Bharathesha_Alasandemajalu-%E0%B2%AC%E0%B3%8A%E0%B2%82%E0%B2%A4%E0%B3%8D%E0%B2%AF%E0%B3%8A%E0%B2%B2%E0%B3%81.wav"
+  },
+  {
+    "key": "daada",
+    "kind": "word",
+    "author": "LanguagesHome Native Tulu Collection via JayanthaNayak/tulu-speech-audioset",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "sourceUrl": "https://huggingface.co/datasets/JayanthaNayak/tulu-speech-audioset"
+  },
+  {
+    "key": "Ee",
+    "kind": "word",
+    "author": "LanguagesHome Native Tulu Collection via JayanthaNayak/tulu-speech-audioset",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "sourceUrl": "https://huggingface.co/datasets/JayanthaNayak/tulu-speech-audioset"
+  },
+  {
+    "key": "ellae",
+    "kind": "word",
+    "author": "BHARATHESHA ALASANDEMAJALU",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Tcy-%E0%B2%8E%E0%B2%B2%E0%B3%8D%E0%B2%B2%E0%B3%86.ogg"
+  },
+  {
+    "key": "ini",
+    "kind": "word",
+    "author": "Deepakpadukone20",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Tcy-%E0%B2%87%E0%B2%A8%E0%B2%BF.ogg"
+  },
+  {
+    "key": "ittae",
+    "kind": "word",
+    "author": "Deepakpadukone20",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Tcy-%E0%B2%87%E0%B2%A4%E0%B3%8D%E0%B2%A4%E0%B3%86.ogg"
+  },
+  {
+    "key": "jArdae",
+    "kind": "word",
+    "author": "Speaker: Bharathesha Alasandemajalu Recorder: Bharathesha Alasandemajalu",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:LL-Q34251_(tcy)-Bharathesha_Alasandemajalu-%E0%B2%9C%E0%B2%BE%E0%B2%B0%E0%B3%8D%E0%B2%A6%E0%B3%86.wav"
+  },
+  {
+    "key": "kANDae",
+    "kind": "word",
+    "author": "BHARATHESHA ALASANDEMAJALU",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Tcy-%E0%B2%95%E0%B2%BE%E0%B2%82%E0%B2%A1%E0%B3%86.ogg"
+  },
+  {
+    "key": "kArtel",
+    "kind": "word",
+    "author": "Speaker: Bharathesha Alasandemajalu Recorder: Bharathesha Alasandemajalu",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:LL-Q34251_(tcy)-Bharathesha_Alasandemajalu-%E0%B2%95%E0%B2%BE%E0%B2%B0%E0%B3%8D%E0%B2%A4%E0%B3%86%E0%B2%B2%E0%B3%8D.wav"
+  },
+  {
+    "key": "kODae",
+    "kind": "word",
+    "author": "BHARATHESHA ALASANDEMAJALU",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Tcy-%E0%B2%95%E0%B3%8B%E0%B2%A1%E0%B3%86.ogg"
+  },
+  {
+    "key": "Kullu",
+    "kind": "word",
+    "author": "LanguagesHome Native Tulu Collection via JayanthaNayak/tulu-speech-audioset",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "sourceUrl": "https://huggingface.co/datasets/JayanthaNayak/tulu-speech-audioset"
+  },
+  {
+    "key": "leppu",
+    "kind": "word",
+    "author": "Deepakpadukone20",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Tcy-%E0%B2%B2%E0%B3%86%E0%B2%AA%E0%B3%8D%E0%B2%AA%E0%B3%81.ogg"
+  },
+  {
+    "key": "madimal",
+    "kind": "word",
+    "author": "BHARATHESHA ALASANDEMAJALU",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Tcy-%E0%B2%AE%E0%B2%BE%E0%B2%A6%E0%B2%BF%E0%B2%AE%E0%B2%BE%E0%B2%B2%E0%B3%8D.ogg"
+  },
+  {
+    "key": "mAyi",
+    "kind": "word",
+    "author": "Speaker: Bharathesha Alasandemajalu Recorder: Bharathesha Alasandemajalu",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:LL-Q34251_(tcy)-Bharathesha_Alasandemajalu-%E0%B2%AE%E0%B2%BE%E0%B2%AF%E0%B2%BF.wav"
+  },
+  {
+    "key": "meen",
+    "kind": "word",
+    "author": "Speaker: Kavitha G. Kana Recorder: Kavitha G. Kana",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:LL-Q67999865_(tcy)-Kavitha_G._Kana-%E0%B2%AE%E0%B3%80%E0%B2%A8%E0%B3%8D.wav"
+  },
+  {
+    "key": "mUDai",
+    "kind": "word",
+    "author": "Speaker: Bharathesha Alasandemajalu Recorder: Bharathesha Alasandemajalu",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:LL-Q34251_(tcy)-Bharathesha_Alasandemajalu-%E0%B2%AE%E0%B3%82%E0%B2%A1%E0%B2%BE%E0%B2%AF%E0%B2%BF.wav"
+  },
+  {
+    "key": "naDapu",
+    "kind": "word",
+    "author": "LanguagesHome Native Tulu Collection via JayanthaNayak/tulu-speech-audioset",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "sourceUrl": "https://huggingface.co/datasets/JayanthaNayak/tulu-speech-audioset"
+  },
+  {
+    "key": "Ninna",
+    "kind": "word",
+    "author": "LanguagesHome Native Tulu Collection via JayanthaNayak/tulu-speech-audioset",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "sourceUrl": "https://huggingface.co/datasets/JayanthaNayak/tulu-speech-audioset"
+  },
+  {
+    "key": "nirnAla",
+    "kind": "word",
+    "author": "Speaker: Bharathesha Alasandemajalu Recorder: Bharathesha Alasandemajalu",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:LL-Q34251_(tcy)-Bharathesha_Alasandemajalu-%E0%B2%A8%E0%B2%BF%E0%B2%B0%E0%B3%8D%E0%B2%A8%E0%B2%BE%E0%B2%B2%E0%B3%8A.wav"
+  },
+  {
+    "key": "onji",
+    "kind": "word",
+    "author": "LanguagesHome Native Tulu Collection via JayanthaNayak/tulu-speech-audioset",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "sourceUrl": "https://huggingface.co/datasets/JayanthaNayak/tulu-speech-audioset"
+  },
+  {
+    "key": "perArdae",
+    "kind": "word",
+    "author": "Speaker: Bharathesha Alasandemajalu Recorder: Bharathesha Alasandemajalu",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:LL-Q34251_(tcy)-Bharathesha_Alasandemajalu-%E0%B2%AA%E0%B3%86%E0%B2%B0%E0%B2%BE%E0%B2%B0%E0%B3%8D%E0%B2%A6%E0%B3%86.wav"
+  },
+  {
+    "key": "pokkaDae",
+    "kind": "word",
+    "author": "BHARATHESHA ALASANDEMAJALU",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Tcy-%E0%B2%AA%E0%B3%8A%E0%B2%95%E0%B3%8D%E0%B2%95%E0%B2%A1%E0%B3%86.ogg"
+  },
+  {
+    "key": "pola",
+    "kind": "word",
+    "author": "LanguagesHome Native Tulu Collection via JayanthaNayak/tulu-speech-audioset",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "sourceUrl": "https://huggingface.co/datasets/JayanthaNayak/tulu-speech-audioset"
+  },
+  {
+    "key": "ponni",
+    "kind": "word",
+    "author": "Speaker: Bharathesha Alasandemajalu Recorder: Bharathesha Alasandemajalu",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:LL-Q34251_(tcy)-Bharathesha_Alasandemajalu-%E0%B2%AA%E0%B3%8A%E0%B2%A8%E0%B3%8D%E0%B2%A8%E0%B2%BF.wav"
+  },
+  {
+    "key": "porlu",
+    "kind": "word",
+    "author": "BHARATHESHA ALASANDEMAJALU",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Tcy-%E0%B2%AA%E0%B3%8A%E0%B2%B0%E0%B3%8D%E0%B2%B2%E0%B3%81.ogg"
+  },
+  {
+    "key": "pudar",
+    "kind": "word",
+    "author": "LanguagesHome Native Tulu Collection via JayanthaNayak/tulu-speech-audioset",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "sourceUrl": "https://huggingface.co/datasets/JayanthaNayak/tulu-speech-audioset"
+  },
+  {
+    "key": "Solmelu",
+    "kind": "word",
+    "author": "BHARATHESHA ALASANDEMAJALU",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Tcy-%E0%B2%B8%E0%B3%8A%E0%B2%B2%E0%B3%8D%E0%B2%AE%E0%B3%86%E0%B2%B2%E0%B3%81.ogg"
+  },
+  {
+    "key": "sONa",
+    "kind": "word",
+    "author": "Speaker: Bharathesha Alasandemajalu Recorder: Bharathesha Alasandemajalu",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:LL-Q34251_(tcy)-Bharathesha_Alasandemajalu-%E0%B2%B8%E0%B3%8B%E0%B2%A3%E0%B3%8A.wav"
+  },
+  {
+    "key": "suggi",
+    "kind": "word",
+    "author": "Speaker: Bharathesha Alasandemajalu Recorder: Bharathesha Alasandemajalu",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:LL-Q34251_(tcy)-Bharathesha_Alasandemajalu-%E0%B2%B8%E0%B3%81%E0%B2%97%E0%B3%8D%E0%B2%97%E0%B2%BF.wav"
+  },
+  {
+    "key": "Tulu",
+    "kind": "word",
+    "author": "Deepakpadukone20",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Tcy-%E0%B2%A4%E0%B3%81%E0%B2%B3%E0%B3%81.ogg"
+  },
+  {
+    "key": "uppu",
+    "kind": "word",
+    "author": "Speaker: Kishore Kumar Rai Recorder: Kishore Kumar Rai",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:LL-Q34251_(tcy)-Kishore_Kumar_Rai-%E0%B2%89%E0%B2%AA%E0%B3%8D%E0%B2%AA%E0%B3%81.wav"
+  },
+  {
+    "key": "Yaan",
+    "kind": "word",
+    "author": "LanguagesHome Native Tulu Collection via JayanthaNayak/tulu-speech-audioset",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "sourceUrl": "https://huggingface.co/datasets/JayanthaNayak/tulu-speech-audioset"
+  }
+]

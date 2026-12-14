@@ -19,7 +19,13 @@ node scripts/audio/import-tulu-audio.mjs
 
 This looks up Tulu pronunciations on Wikimedia Commons (`Category:Lingua_Libre_pronunciation-tcy` and `Category:Tulu_pronunciation_of_the_words_with_Tulu_script`). It matches them against Tulu Talk's lesson and Builder words, and against the word list from `https://tulu.kidiyoor.com/api/talk/sentences`. Matching ignores capital letters, punctuation and vowel length, so `nIr` matches `neer`.
 
-To also use the Hugging Face dataset [JayanthaNayak/tulu-speech-audioset](https://huggingface.co/datasets/JayanthaNayak/tulu-speech-audioset) (CC BY 4.0, about 1,300 clips with romanized Tulu), export it once with Python (`pip install datasets`):
+To also pull directly from the Hugging Face dataset [JayanthaNayak/tulu-speech-audioset](https://huggingface.co/datasets/JayanthaNayak/tulu-speech-audioset) (CC BY 4.0, about 1,300 clips with romanized Tulu) without installing Python, pass `--hf-api`:
+
+```
+node scripts/audio/import-tulu-audio.mjs --hf-api
+```
+
+Or export it locally once with Python (`pip install datasets`):
 
 ```python
 import json, os

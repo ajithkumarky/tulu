@@ -30,12 +30,72 @@ export function convert(input, output) {
 	}
 }
 
+const HF_PREFIX = 'https://huggingface.co/datasets/JayanthaNayak/tulu-speech-audioset#';
+const HF_API = 'https://datasets-server.huggingface.co';
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+let hfIndexPromise = null;
+async function getHfIndex() {
+	if (!hfIndexPromise) {
+		hfIndexPromise = (async () => {
+			const map = new Map();
+			const sizeRes = await fetch(`${HF_API}/size?dataset=JayanthaNayak%2Ftulu-speech-audioset`, { headers: { 'User-Agent': UA, Accept: 'application/json' } });
+			if (!sizeRes.ok) throw new Error(`${sizeRes.status} reading Hugging Face dataset size`);
+			const size = await sizeRes.json();
+			for (const sp of size?.size?.splits || []) {
+				for (let offset = 0; offset < (sp.num_rows || 0); offset += 100) {
+					const len = Math.min(100, sp.num_rows - offset);
+					const u = `${HF_API}/rows?dataset=JayanthaNayak%2Ftulu-speech-audioset&config=${encodeURIComponent(sp.config || 'default')}&split=${encodeURIComponent(sp.split)}&offset=${offset}&length=${len}`;
+					const res = await fetch(u, { headers: { 'User-Agent': UA, Accept: 'application/json' } });
+					if (!res.ok) continue;
+					const j = await res.json();
+					for (const item of j?.rows || []) {
+						const r = item.row || {};
+						if (r.audio_id && r.audio?.[0]?.src) map.set(r.audio_id, r.audio[0].src);
+					}
+				}
+			}
+			return map;
+		})();
+	}
+	return hfIndexPromise;
+}
+
+let lastWikimediaAt = 0;
+async function fetchWithRetry(url) {
+	const isWiki = url.includes('wikimedia.org');
+	for (let attempt = 0; attempt < 4; attempt++) {
+		if (isWiki) {
+			const wait = 1500 - (Date.now() - lastWikimediaAt);
+			if (wait > 0) await sleep(wait);
+			lastWikimediaAt = Date.now();
+		}
+		const res = await fetch(url, { headers: { 'User-Agent': UA } });
+		if (res.status === 429 || res.status === 503) {
+			const retryAfter = parseInt(res.headers.get('retry-after') || '', 10);
+			await sleep((Number.isFinite(retryAfter) ? retryAfter * 1000 : 3000 * (attempt + 1)) + 500);
+			continue;
+		}
+		if (!res.ok) throw new Error(`${res.status} downloading ${url}`);
+		return res;
+	}
+	throw new Error(`429 downloading ${url}`);
+}
+
 async function download(url, cacheDir) {
-	const file = path.join(cacheDir, crypto.createHash('sha1').update(url).digest('hex') + path.extname(new URL(url).pathname));
+	const isHf = url.startsWith(HF_PREFIX);
+	const ext = isHf ? '.wav' : path.extname(new URL(url).pathname) || '.audio';
+	const file = path.join(cacheDir, crypto.createHash('sha1').update(url).digest('hex') + ext);
 	if (fs.existsSync(file)) return file;
 	fs.mkdirSync(cacheDir, { recursive: true });
-	const res = await fetch(url, { headers: { 'User-Agent': UA } });
-	if (!res.ok) throw new Error(`${res.status} downloading ${url}`);
+	let actualUrl = url;
+	if (isHf) {
+		const id = url.slice(HF_PREFIX.length);
+		const idx = await getHfIndex();
+		actualUrl = idx.get(id);
+		if (!actualUrl) throw new Error(`audio_id ${id} not found in Hugging Face dataset`);
+	}
+	const res = await fetchWithRetry(actualUrl);
 	fs.writeFileSync(file, Buffer.from(await res.arrayBuffer()));
 	return file;
 }

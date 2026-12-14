@@ -2,12 +2,11 @@
 // Step 1: find open Tulu recordings that match Tulu Talk's words and sentences,
 // and write a manifest for a person to review (every entry starts approved: false).
 //
-//   node scripts/audio/import-tulu-audio.mjs [--hf-jsonl export.jsonl] [--no-commons] [--no-api]
+//   node scripts/audio/import-tulu-audio.mjs [--hf-jsonl export.jsonl] [--hf-api] [--no-commons] [--no-api]
 //
 // Sources:
 //   - Wikimedia Commons: Lingua Libre Tulu pronunciations and Tulu word pronunciations
-//   - optional: a local JSON-lines export of the Hugging Face dataset
-//     JayanthaNayak/tulu-speech-audioset (CC BY 4.0); see README.md for how to export it
+//   - optional: Hugging Face JayanthaNayak/tulu-speech-audioset (CC BY 4.0) via --hf-api or --hf-jsonl
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -17,11 +16,16 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const repo = path.resolve(here, '../..');
 const UA = 'TuluTalkAudioImporter/1.0 (https://tulu.kidiyoor.com/talk/; family learning site)';
 const COMMONS = 'https://commons.wikimedia.org/w/api.php';
-const CATEGORIES = ['Category:Lingua_Libre_pronunciation-tcy', 'Category:Tulu_pronunciation_of_the_words_with_Tulu_script'];
+const CATEGORIES = [
+	'Category:Lingua_Libre_pronunciation-tcy',
+	'Category:Lingua_Libre_pronunciation-other_(Q67999865)',
+	'Category:Tulu_pronunciation_of_the_words_with_Tulu_script',
+];
 const HF_URL = 'https://huggingface.co/datasets/JayanthaNayak/tulu-speech-audioset';
+const HF_API = 'https://datasets-server.huggingface.co';
 
 function args(argv) {
-	const a = { talk: path.join(repo, 'tulu-titans-web/public/talk/index.html'), api: 'https://tulu.kidiyoor.com/api/talk/sentences', manifest: path.join(here, 'audio-manifest.json'), commons: true, hf: null };
+	const a = { talk: path.join(repo, 'tulu-titans-web/public/talk/index.html'), api: 'https://tulu.kidiyoor.com/api/talk/sentences', manifest: path.join(here, 'audio-manifest.json'), commons: true, hf: null, hfApi: false };
 	for (let i = 0; i < argv.length; i++) {
 		const k = argv[i];
 		if (k === '--talk') a.talk = argv[++i];
@@ -30,6 +34,7 @@ function args(argv) {
 		else if (k === '--manifest') a.manifest = argv[++i];
 		else if (k === '--no-commons') a.commons = false;
 		else if (k === '--hf-jsonl') a.hf = argv[++i];
+		else if (k === '--hf-api') a.hfApi = true;
 		else throw new Error(`Unknown option ${k}`);
 	}
 	return a;
@@ -68,7 +73,7 @@ export async function commonsCandidates(fetchJson = getJson) {
 				filePage: info.descriptionurl,
 				author: stripHtml(meta.Artist && meta.Artist.value) || speaker,
 				license: stripHtml(meta.LicenseShortName && meta.LicenseShortName.value),
-				licenseUrl: stripHtml(meta.LicenseUrl && meta.LicenseUrl.value),
+				licenseUrl: stripHtml(meta.LicenseUrl && meta.LicenseUrl.value).replace(/^http:\/\/creativecommons\.org\//, 'https://creativecommons.org/'),
 			});
 		}
 	}
@@ -95,6 +100,33 @@ export function hfCandidates(file) {
 		}));
 }
 
+export async function hfApiCandidates(fetchJson = getJson) {
+	const size = await fetchJson(`${HF_API}/size?dataset=JayanthaNayak%2Ftulu-speech-audioset`);
+	const splits = size?.size?.splits || [];
+	const out = [];
+	for (const sp of splits) {
+		const total = sp.num_rows || 0;
+		for (let offset = 0; offset < total; offset += 100) {
+			const len = Math.min(100, total - offset);
+			const j = await fetchJson(`${HF_API}/rows?dataset=JayanthaNayak%2Ftulu-speech-audioset&config=${encodeURIComponent(sp.config || 'default')}&split=${encodeURIComponent(sp.split)}&offset=${offset}&length=${len}`);
+			for (const item of j?.rows || []) {
+				const r = item.row || {};
+				if (!r.tulu_latin || String(r.source || '').startsWith('Wikimedia Commons')) continue;
+				out.push({
+					label: r.tulu_latin,
+					source: `Hugging Face: tulu-speech-audioset (${r.source || 'native speaker'})`,
+					sourceUrl: `${HF_URL}#${r.audio_id || ''}`,
+					filePage: HF_URL,
+					author: r.source ? `${r.source} via JayanthaNayak/tulu-speech-audioset` : 'JayanthaNayak/tulu-speech-audioset contributors',
+					license: 'CC BY 4.0',
+					licenseUrl: 'https://creativecommons.org/licenses/by/4.0/',
+				});
+			}
+		}
+	}
+	return out;
+}
+
 async function main() {
 	const a = args(process.argv.slice(2));
 	const vocab = extractTalkVocab(fs.readFileSync(a.talk, 'utf8'));
@@ -116,6 +148,11 @@ async function main() {
 	if (a.hf) {
 		const h = hfCandidates(a.hf);
 		console.log(`Hugging Face export: ${h.length} rows with romanized Tulu.`);
+		candidates.push(...h);
+	}
+	if (a.hfApi) {
+		const h = await hfApiCandidates();
+		console.log(`Hugging Face API: ${h.length} non-Commons rows with romanized Tulu.`);
 		candidates.push(...h);
 	}
 	const fresh = matchCandidates(vocab, candidates);

@@ -7,7 +7,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
-import { wordKey, extractTalkVocab, addApiVocab, labelFromCommonsTitle, matchCandidates, mergeManifest, buildOutputs } from './lib.mjs';
+import { wordKey, kannadaToLatin, matchKey, extractTalkVocab, addApiVocab, labelFromCommonsTitle, matchCandidates, mergeManifest, buildOutputs } from './lib.mjs';
 import { commonsCandidates } from './import-tulu-audio.mjs';
 import { processManifest } from './process-tulu-audio.mjs';
 
@@ -43,6 +43,23 @@ test('reads lesson words and sentences from the Tulu Talk page', () => {
 	addApiVocab(v, { words: [['pili', 'tiger']], sentences: [{ id: 7, tulu_sentence_roman: 'Pili bale.', sentence_english_translation: 'Come, tiger.' }] });
 	assert.ok(v.words.has('pili'));
 	assert.ok(v.sentences.some(s => s.id === 'd7'));
+});
+
+test('kannadaToLatin and matchKey handle Kannada Commons titles, ITRANS M, and -ae spellings', () => {
+	assert.equal(kannadaToLatin('ಸೊಲ್ಮೆಲು'), 'solmelu');
+	assert.equal(kannadaToLatin('ಮೀನ್'), 'meen');
+	assert.equal(matchKey('ಸೊಲ್ಮೆಲು'), matchKey('Solmelu'));
+	assert.equal(matchKey('oMji'), matchKey('onji'));
+	assert.equal(matchKey('ಎಲ್ಲೆ'), matchKey('ellae'));
+	assert.equal(matchKey('ಕಾಂಡೆ'), matchKey('kANDae'));
+});
+
+test('extractTalkVocab handles Windows CRLF line endings', () => {
+	const lf = fs.readFileSync(path.join(talkDir, 'index.html'), 'utf8');
+	const crlf = lf.replace(/\r?\n/g, '\r\n');
+	const v = extractTalkVocab(crlf);
+	assert.ok(v.words.has(wordKey('neer')));
+	assert.ok(v.sentences.length > 60);
 });
 
 test('labels from Wikimedia Commons file names', () => {

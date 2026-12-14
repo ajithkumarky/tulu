@@ -14,12 +14,62 @@ export function wordKey(s) {
 		.replace(/(.)\1+/g, '$1');
 }
 
+// Transliterates Kannada-script Tulu labels (common on Wikimedia Commons / Spell4Wiki) to Latin.
+const KN_VOWELS = {
+	ಅ: 'a', ಆ: 'aa', ಇ: 'i', ಈ: 'ee', ಉ: 'u', ಊ: 'oo', ಋ: 'ru',
+	ಎ: 'e', ಏ: 'e', ಐ: 'ai', ಒ: 'o', ಓ: 'o', ಔ: 'au',
+};
+const KN_MATRAS = {
+	'ಾ': 'aa', 'ಿ': 'i', 'ೀ': 'ee', 'ು': 'u', 'ೂ': 'oo', 'ೃ': 'ru',
+	'ೆ': 'e', 'ೇ': 'e', 'ೈ': 'ai', 'ೊ': 'o', 'ೋ': 'o', 'ೌ': 'au', '್': '',
+};
+const KN_CONSONANTS = {
+	ಕ: 'k', ಖ: 'kh', ಗ: 'g', ಘ: 'gh', ಙ: 'ng',
+	ಚ: 'ch', ಛ: 'chh', ಜ: 'j', ಝ: 'jh', ಞ: 'ny',
+	ಟ: 't', ಠ: 'th', ಡ: 'd', ಢ: 'dh', ಣ: 'n',
+	ತ: 't', ಥ: 'th', ದ: 'd', ಧ: 'dh', ನ: 'n',
+	ಪ: 'p', ಫ: 'ph', ಬ: 'b', ಭ: 'bh', ಮ: 'm',
+	ಯ: 'y', ರ: 'r', ಱ: 'r', ಲ: 'l', ವ: 'v',
+	ಶ: 'sh', ಷ: 'sh', ಸ: 's', ಹ: 'h', ಳ: 'l', ೞ: 'l',
+};
+
+export function kannadaToLatin(s) {
+	const chars = [...String(s || '')];
+	let out = '';
+	for (let i = 0; i < chars.length; i++) {
+		const ch = chars[i];
+		if (KN_VOWELS[ch]) out += KN_VOWELS[ch];
+		else if (KN_CONSONANTS[ch]) {
+			const next = chars[i + 1];
+			if (next && Object.prototype.hasOwnProperty.call(KN_MATRAS, next)) {
+				out += KN_CONSONANTS[ch] + KN_MATRAS[next];
+				i++;
+			} else out += KN_CONSONANTS[ch] + 'a';
+		} else if (ch === 'ಂ') {
+			const next = chars[i + 1];
+			out += next === 'ಪ' || next === 'ಫ' || next === 'ಬ' || next === 'ಭ' || next === 'ಮ' ? 'm' : 'n';
+		} else if (ch === 'ಃ') out += 'h';
+		else out += ch;
+	}
+	return out;
+}
+
+// Matching key used by the importer only (handles Kannada script, ITRANS anusvara "M",
+// and Tulu open-e "-ae" vs "-e" spellings like "ellae" <-> "elle").
+// Output manifests still use wordKey() so keys match audio.js on the page.
+export function matchKey(s) {
+	const latin = kannadaToLatin(s)
+		.replace(/M(?=[pb])/gi, 'm')
+		.replace(/M/g, 'n');
+	return wordKey(latin).replace(/ae/g, 'e');
+}
+
 export const safeName = key => String(key).replace(/[^a-z0-9_-]/gi, '').slice(0, 60) || 'clip';
 
 // Reads the lesson data arrays straight out of Tulu Talk's index.html.
 export function extractTalkVocab(html) {
 	const grab = name => {
-		const m = html.match(new RegExp(`const ${name}=(\\[[\\s\\S]*?\\]);\\n`));
+		const m = html.match(new RegExp(`const ${name}=(\\[[\\s\\S]*?\\]);\\r?\\n`));
 		if (!m) return [];
 		return vm.runInNewContext(m[1], {}, { timeout: 1000 });
 	};
@@ -80,15 +130,28 @@ export const stripHtml = s => String(s || '').replace(/<[^>]*>/g, '').replace(/\
 
 // candidates: [{ label, source, sourceUrl, filePage, author, license, licenseUrl, localPath? }]
 export function matchCandidates(vocab, candidates) {
-	const bySentence = new Map(vocab.sentences.map(s => [wordKey(s.tulu.replace('{N}', '')), s]));
+	const byWord = new Map();
+	for (const [key, w] of vocab.words.entries()) {
+		const mk = matchKey(w.word);
+		if (!mk) continue;
+		if (!byWord.has(mk)) byWord.set(mk, []);
+		byWord.get(mk).push({ key, ...w });
+	}
+	const bySentence = new Map();
+	for (const s of vocab.sentences) {
+		const mk = matchKey(s.tulu.replace('{N}', ''));
+		if (mk && !bySentence.has(mk)) bySentence.set(mk, s);
+	}
 	const out = [];
 	for (const c of candidates) {
-		const k = wordKey(c.label);
-		if (!k) continue;
-		const w = vocab.words.get(k);
-		if (w) out.push({ kind: 'word', key: k, word: w.word, gloss: w.gloss, matchedSource: c.label, ...pick(c), approved: false });
-		const s = bySentence.get(k);
-		if (s && k.length > 6) out.push({ kind: 'sentence', key: s.id, sentence: s.tulu, english: s.en, matchedSource: c.label, ...pick(c), approved: false });
+		const mk = matchKey(c.label);
+		if (!mk) continue;
+		const ws = byWord.get(mk);
+		if (ws) {
+			for (const w of ws) out.push({ kind: 'word', key: w.key, word: w.word, gloss: w.gloss, matchedSource: c.label, ...pick(c), approved: false });
+		}
+		const s = bySentence.get(mk);
+		if (s && mk.length >= 4) out.push({ kind: 'sentence', key: s.id, sentence: s.tulu, english: s.en, matchedSource: c.label, ...pick(c), approved: false });
 	}
 	return out;
 }
